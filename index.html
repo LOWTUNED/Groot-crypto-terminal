@@ -139,6 +139,9 @@ button.primary{background:var(--g);color:#021006;font-weight:700;box-shadow:0 0 
 .tag{display:inline-block;min-width:58px;text-align:center;font-size:9px;letter-spacing:1px;padding:0 5px;border-radius:3px;margin-right:6px;font-weight:700}
 .tag.buy{background:rgba(61,255,122,.15);color:var(--g);border:1px solid rgba(61,255,122,.4)}
 .tag.sell{background:rgba(255,77,94,.15);color:var(--red);border:1px solid rgba(255,77,94,.4)}
+.sidetag{display:inline-block;font-size:9px;letter-spacing:1px;padding:1px 5px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.sidetag.long{background:rgba(61,255,122,.15);color:var(--g);border:1px solid rgba(61,255,122,.4)}
+.sidetag.short,.tag.short{background:rgba(255,77,94,.15);color:var(--red);border:1px solid rgba(255,77,94,.4)}
 .tag.blocked{background:rgba(255,194,71,.12);color:var(--amb);border:1px solid rgba(255,194,71,.4)}
 .scanwrap{padding:8px 10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:11px}
@@ -212,6 +215,39 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
   input,select{font-size:16px}
   .nav button{font-size:11px;letter-spacing:.2px;padding:8px 2px;white-space:nowrap}
 }
+/* mode toggle + aggressive goal panel */
+.modebar{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px;background:#050c08;border-bottom:1px solid rgba(61,255,122,.15)}
+.modebtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:6px 8px;border-radius:10px;background:#06110a;border:1px solid rgba(61,255,122,.3);color:var(--dim);letter-spacing:1px}
+.modebtn b{font-size:13px}
+.modebtn i{font-style:normal;font-size:9px;letter-spacing:.4px;opacity:.85}
+.modebtn.on{background:var(--g);border-color:var(--g);color:#021006;box-shadow:0 0 14px rgba(61,255,122,.35)}
+.modebtn.agg.on{background:var(--amb);border-color:var(--amb);color:#1a1000;box-shadow:0 0 14px rgba(255,194,71,.4)}
+.modebtn.agg:not(.on){border-color:rgba(255,194,71,.45);color:var(--amb)}
+.modebtn:hover{filter:brightness(1.15)}
+.acct-tag{font-size:10px;letter-spacing:1.4px;color:var(--dim);text-transform:uppercase;margin:0}
+.acct-tag.agg{color:var(--amb)}
+.agg{padding:10px 12px;margin:10px 10px 0;border-color:rgba(255,194,71,.45);box-shadow:0 0 16px rgba(255,194,71,.08)}
+.agg[hidden]{display:none}
+.agg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.agg-title{font-size:11px;letter-spacing:1.2px;color:var(--amb);text-transform:uppercase;font-weight:700}
+.agg-eq{font-size:26px;font-weight:700;line-height:1.1;margin-top:2px}
+.agg-mult{font-size:18px;font-weight:700;color:var(--amb);text-align:right;white-space:nowrap}
+.agg-mult small{display:block;font-size:9px;letter-spacing:1px;color:var(--dim);font-weight:400}
+.agg-bar{position:relative;height:18px;border-radius:99px;background:#1a1400;border:1px solid rgba(255,194,71,.5);overflow:hidden;margin:10px 0 4px}
+.agg-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ff9a1f,#ffe14a);box-shadow:0 0 10px rgba(255,194,71,.6);transition:width .4s}
+.agg-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);letter-spacing:.6px}
+.agg-pct{color:var(--amb);font-weight:700}
+.agg-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.agg-stats div{padding:6px 8px;border:1px solid rgba(255,194,71,.2);border-radius:8px;background:rgba(0,0,0,.25)}
+.agg-stats span{display:block;font-size:9px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase}
+.agg-stats b{font-size:15px}
+.agg-note{margin:8px 0 0;font-size:11px;color:var(--amb);font-weight:700;line-height:1.35}
+.agg-blown{margin-top:10px;padding:10px;border:1px solid var(--red);border-radius:8px;background:rgba(60,0,8,.5);text-align:center}
+.agg-blown[hidden]{display:none}
+.agg-blown b{display:block;font-size:22px;letter-spacing:2px;color:var(--red);text-shadow:0 0 12px rgba(255,77,94,.6)}
+.agg-blown p{margin:4px 0 8px;font-size:12px}
+.agg-blown button{border-color:var(--red);color:var(--red);font-weight:700}
+.agg.blown .agg-fill{background:var(--red);box-shadow:none}
 @media (prefers-reduced-motion:reduce){
   .ticker-track,.core-sphere,.core-glow,.core-ring,.sat.on .orb,.dot.on,.stage::before,.stage::after,.coin{animation:none}
   .flash-up,.flash-down{animation-duration:.2s}
@@ -227,6 +263,10 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
     </div>
   </div>
   <div class="banner">PAPER TRADING - NO REAL MONEY. No exchange keys, no wallet, no real orders. Not financial advice. Most simple bots lose money; nothing here predicts future results.</div>
+  <div class="modebar" role="group" aria-label="Trading mode">
+    <button type="button" class="modebtn on" id="mode-standard" aria-pressed="true"><b>STANDARD</b><i>$1,000 start · steady</i></button>
+    <button type="button" class="modebtn agg" id="mode-agg" aria-pressed="false"><b>AGGRESSIVE</b><i>$100 start · goal $10,000</i></button>
+  </div>
   <div class="ticker-wrap"><div class="ticker-track" id="ticker"></div></div>
 
   <div class="header">
@@ -238,12 +278,31 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
       </div>
     </div>
     <div class="hero-stats">
-      <div class="hero"><b id="eq" class="up">—</b><span>BALANCE</span></div>
+      <div class="hero"><b id="eq" class="up">—</b><span id="eq-label">BALANCE</span></div>
       <div class="hero"><b id="traden" class="muted">0</b><span>TRADES</span></div>
       <div class="hero"><b id="winsn" class="up">0</b><span>WINS</span></div>
       <div class="hero"><b id="lossn" class="down">0</b><span>LOSSES</span></div>
     </div>
   </div>
+
+  <section class="agg glass" id="agg-panel" hidden aria-label="Aggressive goal">
+    <div class="agg-head">
+      <div><div class="agg-title">Aggressive goal: $10,000</div><div class="agg-eq" id="agg-eq">$100.00</div></div>
+      <div class="agg-mult"><span id="agg-mult">1.00x</span><small>growth so far</small></div>
+    </div>
+    <div class="agg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="10000" id="agg-barwrap"><div class="agg-fill" id="agg-fill"></div></div>
+    <div class="agg-scale"><span></span><span class="agg-pct" id="agg-pct">1.0% of the way to $10,000</span><span>Goal $10,000</span></div>
+    <div class="agg-stats">
+      <div><span>Peak equity</span><b id="agg-peak">$100.00</b></div>
+      <div><span>Max drawdown</span><b id="agg-dd">0.0%</b></div>
+    </div>
+    <p class="agg-note">High risk test with fake money. Most accounts like this lose most of their money.</p>
+    <div class="agg-blown" id="agg-blown" hidden>
+      <b>BLOWN UP</b>
+      <p>This fake-money account dropped below $10.</p>
+      <button type="button" id="agg-reset">Reset aggressive account</button>
+    </div>
+  </section>
 
   <div id="view-terminal" class="view on">
   <div class="body">
@@ -313,6 +372,7 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
 
   <div id="view-scorecard" class="view">
     <div class="panel">
+      <p class="acct-tag" id="sc-acct">Standard account</p>
       <div class="scoregrid">
         <div class="card glass"><div class="k">Total P&amp;L</div><div class="v" id="sc-pnl">—</div><div class="dim" id="sc-pnl-note"></div></div>
         <div class="card glass"><div class="k">Win rate</div><div class="v" id="sc-wr">n/a</div></div>
@@ -329,7 +389,7 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
       </div>
       <div class="rules glass">
         <h2>How a trade is chosen</h2>
-        <ul>
+        <ul id="rules-standard">
           <li>Long only. It never shorts and it never uses real money.</li>
           <li>Buy when the short-term trend is up and RSI is between 50 and 68.</li>
           <li>Each trade risks 2–4% of the account. The default is 3%.</li>
@@ -337,6 +397,18 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
           <li>A 0.1% fee is taken on the buy and again on the sell.</li>
           <li>One coin can use at most 40% of the account. At most 4 coins are open at once.</li>
           <li>A coin moving more than 3% in an hour is skipped. After a sale, that coin waits 6 hours.</li>
+        </ul>
+        <ul id="rules-agg" hidden>
+          <li>Aggressive mode. Fake money only. No leverage and no real money.</li>
+          <li>Starts at $100. The goal is $10,000.</li>
+          <li>LONG: buy when the short-term trend is up and either RSI is between 45 and 75, or the price breaks above its high of the last 24 hours.</li>
+          <li>SHORT: bet on a drop when the short-term trend is down and either RSI is between 25 and 55, or the price breaks below its low of the last 24 hours. A short makes money when the price falls.</li>
+          <li>Each trade risks about 10% of the account. You can change it from 5% to 15%.</li>
+          <li>Close a long on a tighter trailing stop below the price, or at a profit target 3 times that risk above. Close a short on a trailing stop above the price, or at a profit target 3 times that risk below. A trend turning the other way also closes the trade.</li>
+          <li>A 0.1% fee is taken when a trade opens and again when it closes.</li>
+          <li>One coin can use up to 100% of the account. Longs and shorts together never add up to more than 100% of the account. At most 2 coins are open at once.</li>
+          <li>A coin moving more than 3% in an hour is skipped. After a sale, that coin waits 6 hours.</li>
+          <li>If the account drops below $10, it is marked Blown up.</li>
         </ul>
         <p class="dim">Prices and new trades update only while this screen is open. Closing the app pauses the session.</p>
       </div>
@@ -346,6 +418,7 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
   <div id="view-history" class="view">
     <div class="panel">
       <h2 style="margin:0;font-size:10px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase">Trade history</h2>
+      <p class="acct-tag" id="hi-acct">Standard account</p>
       <div class="dim" id="open-note"></div>
       <div class="hlist" id="history-list"></div>
     </div>
@@ -398,33 +471,100 @@ function rsiCalc(c,n){var o=[NaN],g=0,l=0;for(var i=1;i<c.length;i++){var d=c[i]
  else{g=(g*(n-1)+up)/n;l=(l*(n-1)+dn)/n;o.push(l===0?100:100-100/(1+g/l));}}return o;}
 function moveCalc(c,n){var o=[NaN],a=0;for(var i=1;i<c.length;i++){var tr=Math.abs(c[i]-c[i-1]);
  if(i<=n){a+=tr;o.push(i===n?a/n:NaN);if(i===n)a/=n;}else{a=(a*(n-1)+tr)/n;o.push(a);}}return o;}
+var MODES={
+  standard:{name:"Standard",start:1000,risk:0.03,riskOpts:[2,3,4],maxpos:MAXPOS,cap:CAPPCT,targetR:TARGET_R,sm:SM,rsiLo:50,rsiHi:68,breakout:false,blow:0},
+  aggressive:{name:"Aggressive",start:100,risk:0.10,riskOpts:[5,6,7,8,9,10,11,12,13,14,15],maxpos:2,cap:1,targetR:3,sm:3,rsiLo:45,rsiHi:75,breakout:true,blow:10}
+};
+var BRK_N=24;
+function cfgOf(st){return MODES[st&&st.mode==="aggressive"?"aggressive":"standard"];}
 function readings(series){var i=series.length-1,f=sma(series,FAST),s=sma(series,SLOW),b=sma(series,BIG),r=rsiCalc(series,RSIN),a=moveCalc(series,ATRN);
  var px=series[i];return {px:px,f:f[i],s:s[i],b:b[i],r:r[i],a:a[i],gap:100*(f[i]/s[i]-1),up:f[i]>s[i]&&px>s[i]&&px>b[i],
-  mom:r[i]>=50&&r[i]<=68,vol:a[i]/px,ok:isFinite(f[i])&&isFinite(s[i])&&isFinite(b[i])&&isFinite(r[i])&&isFinite(a[i])};}
-function equityOf(st,prices){var t=st.cash;COINS.forEach(function(s){var q=st.pos[s];if(q&&prices[s])t+=q.qty*prices[s];});return t;}
+  mom:r[i]>=50&&r[i]<=68,vol:a[i]/px,hi24:recentHigh(series,BRK_N),
+  down:f[i]<s[i]&&px<s[i]&&px<b[i],lo24:recentLow(series,BRK_N),ok:isFinite(f[i])&&isFinite(s[i])&&isFinite(b[i])&&isFinite(r[i])&&isFinite(a[i])};}
+// highest close of the previous n completed hours (not counting the live price)
+function recentHigh(series,n){var hi=-Infinity;for(var j=Math.max(0,series.length-1-n);j<series.length-1;j++){if(series[j]>hi)hi=series[j];}return hi;}
+// lowest close of the previous n completed hours (not counting the live price)
+function recentLow(series,n){var lo=Infinity;for(var j=Math.max(0,series.length-1-n);j<series.length-1;j++){if(series[j]<lo)lo=series[j];}return lo;}
+function isShort(q){return !!q&&q.side==="short";}
+// what a position is worth to the account right now: longs add their value, shorts subtract the cost to buy back
+function posValue(q,px){return isShort(q)?-q.qty*px:q.qty*px;}
+function grossOf(st){var t=0;COINS.forEach(function(s){var q=st.pos[s];if(q)t+=q.cost;});return t;}
+// aggressive only: trend down, and RSI 25-55 or a breakdown below the 24h low
+function shortSignal(st,r){
+  if(!st||st.mode!=="aggressive")return null;
+  if(!r||!r.ok||!r.down||r.vol>VOLCAP)return null;
+  if(r.r>=25&&r.r<=55)return "rsi";
+  if(isFinite(r.lo24)&&r.px<r.lo24)return "breakdown";
+  return null;
+}
+function entrySignal(st,r){
+  var c=cfgOf(st);if(!r||!r.ok||!r.up||r.vol>VOLCAP)return null;
+  if(r.r>=c.rsiLo&&r.r<=c.rsiHi)return "rsi";
+  if(c.breakout&&isFinite(r.hi24)&&r.px>r.hi24)return "breakout";
+  return null;
+}
+function equityOf(st,prices){var t=st.cash;COINS.forEach(function(s){var q=st.pos[s];if(q&&prices[s])t+=posValue(q,prices[s]);});return t;}
 function stepEngine(st,R,now){
+  var c=cfgOf(st),prices=pricesOf(R),agg=st.mode==="aggressive";
   COINS.forEach(function(s){var r=R[s];if(!r||!r.ok)return;var q=st.pos[s],px=r.px;
-    if(q){q.high=Math.max(q.high,px);var exit=null,why="";
+    if(q&&isShort(q)){
+      q.low=Math.min(typeof q.low==="number"?q.low:px,px);var sx=null,swhy="";
+      if(px>=q.stop){sx=px;swhy=q.stop<q.entry?"Stop Guard: trailing stop hit (gain locked in)":"Stop Guard: stop hit";}
+      else if(px<=q.target){sx=px;swhy="Profit Taker: reached "+(q.tr||c.targetR)+"x the risk";}
+      else if(r.f>r.s){sx=px;swhy="Trend Radar: trend turned up";}
+      if(sx!==null){var back=q.qty*sx*(1+FEE),spnl=q.proceeds-back;st.cash-=back;delete st.pos[s];st.cool[s]=now+COOLMS;
+        st.trades.push({sym:s,side:"short",t0:q.t,t1:now,entry:q.entry,exit:sx,pnl:spnl,pct:spnl/q.cost,why:swhy,inWhy:q.why});
+        st.journal.push({t:now,text:"Covered SHORT "+s+" at "+fp(sx)+". "+swhy+". Result "+sg(spnl)});}
+      else{var nss=q.low+(q.sm||c.sm)*r.a;if(nss<q.stop)q.stop=nss;}
+    } else if(q){q.high=Math.max(q.high,px);var exit=null,why="";
       if(px<=q.stop){exit=px;why=q.stop>q.entry?"Stop Guard: trailing stop hit (gain locked in)":"Stop Guard: stop hit";}
-      else if(px>=q.target){exit=px;why="Profit Taker: reached 2x the risk";}
+      else if(px>=q.target){exit=px;why="Profit Taker: reached "+(q.tr||c.targetR)+"x the risk";}
       else if(r.f<r.s){exit=px;why="Trend Radar: trend turned down";}
       if(exit!==null){var pr=q.qty*exit*(1-FEE),pnl=pr-q.cost;st.cash+=pr;delete st.pos[s];st.cool[s]=now+COOLMS;
-        st.trades.push({sym:s,t0:q.t,t1:now,entry:q.entry,exit:exit,pnl:pnl,pct:pnl/q.cost,why:why,inWhy:q.why});
-        st.journal.push({t:now,text:"Sold "+s+" at "+fp(exit)+". "+why+". Result "+sg(pnl)});}
-      else{var ns=q.high-SM*r.a;if(ns>q.stop)q.stop=ns;}
-    } else if(r.up&&r.mom&&r.vol<=VOLCAP&&Object.keys(st.pos).length<MAXPOS&&(st.cool[s]||0)<=now){
-      var eq=equityOf(st,pricesOf(R)),sd=SM*r.a,notional=Math.min(eq*st.risk/(sd/px),eq*CAPPCT,st.cash/(1+FEE));
+        st.trades.push(Object.assign({sym:s},agg?{side:"long"}:{},{t0:q.t,t1:now,entry:q.entry,exit:exit,pnl:pnl,pct:pnl/q.cost,why:why,inWhy:q.why}));
+        st.journal.push({t:now,text:"Sold "+(agg?"LONG ":"")+s+" at "+fp(exit)+". "+why+". Result "+sg(pnl)});}
+      else{var ns=q.high-(q.sm||c.sm)*r.a;if(ns>q.stop)q.stop=ns;}
+    } else if(!st.blown&&entrySignal(st,r)&&Object.keys(st.pos).length<c.maxpos&&(st.cool[s]||0)<=now){
+      var eq=equityOf(st,prices),sd=c.sm*r.a;
+      // aggressive: longs + shorts together can never be more than 100% of equity (no leverage)
+      var room=agg?Math.max(0,eq*c.cap-grossOf(st)):Infinity;
+      var notional=Math.min(eq*st.risk/(sd/px),eq*c.cap,st.cash/(1+FEE),room);
       if(notional>=10){var qty=notional/(px*(1+FEE)),cost=qty*px*(1+FEE);st.cash-=cost;
-        var why="Trend up (fast average "+r.gap.toFixed(2)+"% above slow), RSI "+r.r.toFixed(0)+", moving "+(100*r.vol).toFixed(2)+"% per hour";
-        st.pos[s]={qty:qty,entry:px,cost:cost,t:now,stop:px-sd,target:px+TARGET_R*sd,high:px,why:why};
-        st.journal.push({t:now,text:"Bought "+s+" at "+fp(px)+" ("+money(cost)+"), risking about "+money(qty*sd)});}}
+        var sig=entrySignal(st,r);
+        var why="Trend up (fast average "+r.gap.toFixed(2)+"% above slow), RSI "+r.r.toFixed(0)+(sig==="breakout"?", broke above 24h high "+fp(r.hi24):"")+", moving "+(100*r.vol).toFixed(2)+"% per hour";
+        st.pos[s]={qty:qty,entry:px,cost:cost,t:now,stop:px-sd,target:px+c.targetR*sd,high:px,why:why,sm:c.sm,tr:c.targetR};if(agg)st.pos[s].side="long";
+        st.journal.push({t:now,text:"Bought "+(agg?"LONG ":"")+s+" at "+fp(px)+" ("+money(cost)+"), risking about "+money(qty*sd)});}}
+    else if(agg&&!st.blown&&shortSignal(st,r)&&Object.keys(st.pos).length<c.maxpos&&(st.cool[s]||0)<=now){
+      var seq=equityOf(st,prices),ssd=c.sm*r.a;
+      var sroom=Math.max(0,seq*c.cap-grossOf(st));
+      var snotional=Math.min(seq*st.risk/(ssd/px),seq*c.cap,sroom);
+      if(snotional>=10){var sqty=snotional/(px*(1+FEE)),proceeds=sqty*px*(1-FEE);st.cash+=proceeds;
+        var ssig=shortSignal(st,r);
+        var sw="Trend down (fast average "+(-r.gap).toFixed(2)+"% below slow), RSI "+r.r.toFixed(0)+(ssig==="breakdown"?", broke below 24h low "+fp(r.lo24):"")+", moving "+(100*r.vol).toFixed(2)+"% per hour";
+        st.pos[s]={side:"short",qty:sqty,entry:px,cost:sqty*px*(1+FEE),proceeds:proceeds,t:now,stop:px+ssd,target:px-c.targetR*ssd,low:px,why:sw,sm:c.sm,tr:c.targetR};
+        st.journal.push({t:now,text:"Shorted "+s+" at "+fp(px)+" ("+money(sqty*px*(1+FEE))+"), risking about "+money(sqty*ssd)});}}
   });
+  trackEquity(st,equityOf(st,prices),now);
 }
 function pricesOf(R){var o={};COINS.forEach(function(s){if(R[s])o[s]=R[s].px;});return o;}
 function fp(x){return x>=100?"$"+x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):x>=1?"$"+x.toFixed(4):"$"+x.toFixed(5);}
 function money(x){return (x<0?"-":"")+"$"+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function sg(x){return (x>=0?"+":"-")+"$"+Math.abs(x).toFixed(2);}
 function signedMoney(x){return (x>=0?"+":"-")+"$"+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
+// keeps peak equity and the largest peak-to-low drop, even after the saved curve is trimmed
+function trackEquity(st,eq,now){
+  if(!isFinite(eq))return;
+  if(typeof st.peak!=="number"||!isFinite(st.peak))st.peak=st.start;
+  if(eq>st.peak)st.peak=eq;
+  var dd=st.peak>0?(st.peak-eq)/st.peak:0;
+  if(!(typeof st.maxDD==="number")||dd>st.maxDD)st.maxDD=Math.max(0,dd);
+  var c=cfgOf(st);
+  if(c.blow>0&&eq<c.blow&&!st.blown){
+    st.blown=true;st.blownAt=now||Date.now();
+    if(st.running){st.upMs=(st.upMs||0)+(st.upT0?(now||Date.now())-st.upT0:0);st.upT0=null;st.running=false;}
+    st.journal.push({t:now||Date.now(),text:"Blown up: account fell below "+money(c.blow)+"."});
+  }
+}
 function maxDrawdown(st,equity){
   var peak=st.start,worst=0,worstDollar=0,points=[st.start];
   (st.curve||[]).forEach(function(p){if(p&&isFinite(p[1]))points.push(p[1]);});
@@ -434,7 +574,9 @@ function maxDrawdown(st,equity){
     var drop=peak-e,dd=peak>0?drop/peak:0;
     if(dd>worst){worst=dd;worstDollar=drop;}
   });
-  return {pct:worst,dollars:worstDollar};
+  if(typeof st.maxDD==="number"&&st.maxDD>worst){worst=st.maxDD;worstDollar=worst*(typeof st.peak==="number"?st.peak:peak);}
+  if(typeof st.peak==="number"&&st.peak>peak)peak=st.peak;
+  return {pct:worst,dollars:worstDollar,peak:peak};
 }
 function accountStats(st,equity,now){
   now=now||Date.now();
@@ -450,20 +592,43 @@ function accountStats(st,equity,now){
 }
 // ---------- END ENGINE ----------
 if(typeof document!=="undefined"){(function(){
-var KEY="groot_crypto_paper_v1";
+// Standard keeps the original save key, so the existing saved account is migrated as-is.
+var KEY="groot_crypto_paper_v1",AGG_KEY="groot_crypto_paper_aggressive_v1",MODE_KEY="groot_crypto_mode_v1";
 var base={},live={},lastOk=0,lastCandles=0,R={};
-function fresh(bal,risk){return {start:bal,cash:bal,pos:{},cool:{},trades:[],journal:[],curve:[],risk:risk,running:false,upMs:0,upT0:null,createdAt:Date.now()};}
-var st;try{st=JSON.parse(localStorage.getItem(KEY));}catch(e){st=null;}
-if(!st||!st.start)st=fresh(1000,0.03);
-if(typeof st.upMs!=="number")st.upMs=0;
-if(!st.createdAt){
-  var earliest=null;
-  (st.curve||[]).forEach(function(p){if(p&&(!earliest||p[0]<earliest))earliest=p[0];});
-  (st.journal||[]).forEach(function(j){if(j&&(!earliest||j.t<earliest))earliest=j.t;});
-  st.createdAt=earliest||Date.now();
+function fresh(bal,risk,mode){return {mode:mode||"standard",start:bal,cash:bal,pos:{},cool:{},trades:[],journal:[],curve:[],risk:risk,running:false,upMs:0,upT0:null,createdAt:Date.now(),peak:bal,maxDD:0,blown:false};}
+function loadAcct(key){var a=null;try{a=JSON.parse(localStorage.getItem(key));}catch(e){a=null;}return (a&&a.start)?a:null;}
+function normalize(a,mode){
+  var c=MODES[mode];
+  a.mode=mode;
+  ["pos","cool"].forEach(function(k){if(!a[k]||typeof a[k]!=="object")a[k]={};});
+  ["trades","journal","curve"].forEach(function(k){if(!Array.isArray(a[k]))a[k]=[];});
+  if(!(a.risk>0))a.risk=c.risk;
+  var rp=Math.round(a.risk*100);
+  if(c.riskOpts.indexOf(rp)<0)a.risk=c.risk;
+  if(typeof a.upMs!=="number")a.upMs=0;
+  if(!a.createdAt){
+    var earliest=null;
+    (a.curve||[]).forEach(function(p){if(p&&(!earliest||p[0]<earliest))earliest=p[0];});
+    (a.journal||[]).forEach(function(j){if(j&&(!earliest||j.t<earliest))earliest=j.t;});
+    a.createdAt=earliest||Date.now();
+  }
+  if(typeof a.peak!=="number"||!isFinite(a.peak)){
+    a.peak=a.start;(a.curve||[]).forEach(function(p){if(p&&isFinite(p[1])&&p[1]>a.peak)a.peak=p[1];});
+  }
+  if(typeof a.maxDD!=="number"||!isFinite(a.maxDD))a.maxDD=0;
+  if(a.running)a.upT0=Date.now();
+  return a;
 }
-if(st.running)st.upT0=Date.now();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+var accounts={};
+accounts.standard=normalize(loadAcct(KEY)||fresh(1000,0.03,"standard"),"standard");
+accounts.aggressive=normalize(loadAcct(AGG_KEY)||fresh(100,0.10,"aggressive"),"aggressive");
+var mode="standard";try{if(localStorage.getItem(MODE_KEY)==="aggressive")mode="aggressive";}catch(e){}
+var st=accounts[mode];
+function save(){try{
+  localStorage.setItem(KEY,JSON.stringify(accounts.standard));
+  localStorage.setItem(AGG_KEY,JSON.stringify(accounts.aggressive));
+  localStorage.setItem(MODE_KEY,mode);
+}catch(e){}}
 var $=function(id){return document.getElementById(id);};
 $("bal").value=st.start;$("risk").value=String(Math.round(st.risk*100));
 function tm(t){return new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}
@@ -516,10 +681,10 @@ function showToast(kind,text){
 }
 function onNewJournal(entries){
   entries.forEach(function(j){
-    var buy=j.text.indexOf("Bought")===0,sell=j.text.indexOf("Sold")===0;
-    if(buy){showToast("buy","BUY  "+j.text.replace("Bought ",""));hotAgent="ag-entry";}
+    var buy=j.text.indexOf("Bought")===0||j.text.indexOf("Shorted")===0,sell=j.text.indexOf("Sold")===0||j.text.indexOf("Covered")===0;
+    if(buy){var lb=j.text.indexOf("Shorted")===0?"SHORT  ":"BUY  ";showToast("buy",lb+j.text.replace(/^(Bought|Shorted) /,""));hotAgent="ag-entry";}
     else if(sell){
-      showToast("sell","SELL  "+j.text.replace("Sold ",""));
+      showToast("sell",(j.text.indexOf("Covered")===0?"COVER  ":"SELL  ")+j.text.replace(/^(Sold|Covered) /,""));
       hotAgent=j.text.indexOf("Profit Taker")>=0?"ag-profit":(j.text.indexOf("Stop Guard")>=0?"ag-stop":"ag-entry");
     }
   });
@@ -537,9 +702,15 @@ async function tick(){
   try{if(Date.now()-lastCandles>10*60e3||!Object.keys(base).length)await loadCandles();ok=await loadTicks();}catch(e){}
   var now=Date.now(),j0=(st.journal||[]).length;
   if(ok>0){lastOk=now;COINS.forEach(function(s){if(base[s]&&live[s]){R[s]=readings(base[s].concat([live[s]]));}});
-    if(st.running)stepEngine(st,R,now);
-    var e=equityOf(st,pricesOf(R));var last=st.curve[st.curve.length-1];
-    if(st.running&&(!last||now-last[0]>=14000)){st.curve.push([now,e]);if(st.curve.length>3000)st.curve.shift();}
+    // Both accounts are checked on every price update, so the hidden mode keeps trading if it was started.
+    ["standard","aggressive"].forEach(function(m){
+      var a=accounts[m];
+      if(a.running&&!a.blown)stepEngine(a,R,now);
+      var e=equityOf(a,pricesOf(R));
+      trackEquity(a,e,now);
+      var last=a.curve[a.curve.length-1];
+      if(a.running&&(!last||now-last[0]>=14000)){a.curve.push([now,e]);if(a.curve.length>3000)a.curve.shift();}
+    });
     save();
     if(st.journal.length>j0)onNewJournal(st.journal.slice(j0));
   }
@@ -554,13 +725,44 @@ function hourChg(s){
   return (px/arr[arr.length-1]-1)*100;
 }
 
+// ---------- MODE SWITCH ----------
+function syncModeUI(){
+  var agg=mode==="aggressive",c=MODES[mode];
+  $("mode-standard").classList.toggle("on",!agg);$("mode-standard").setAttribute("aria-pressed",String(!agg));
+  $("mode-agg").classList.toggle("on",agg);$("mode-agg").setAttribute("aria-pressed",String(agg));
+  $("agg-panel").hidden=!agg;
+  var sel=$("risk");
+  sel.innerHTML=c.riskOpts.map(function(n){return "<option value='"+n+"'>"+n+"%</option>";}).join("");
+  sel.value=String(Math.round(st.risk*100));
+  var balWrap=$("bal").parentNode;
+  balWrap.style.display=agg?"none":"";
+  $("bal").value=st.start;
+  if($("rules-standard"))$("rules-standard").hidden=agg;
+  if($("rules-agg"))$("rules-agg").hidden=!agg;
+  ["sc-acct","hi-acct"].forEach(function(id){var el=$(id);if(el){el.textContent=agg?"Aggressive account · $100 start, goal $10,000":"Standard account";el.className="acct-tag"+(agg?" agg":"");}});
+  if($("reset2"))$("reset2").textContent=agg?"Reset aggressive account":"Reset Standard account";
+  if($("eq-label"))$("eq-label").textContent="BALANCE";
+  $("reset").textContent=agg?"RESET AGG":"RESET";
+}
+function switchMode(m){
+  if(m!=="standard"&&m!=="aggressive")return;
+  if(m===mode)return;
+  accounts[mode]=st;
+  mode=m;st=accounts[mode];
+  var q=quotedEquity();
+  shownEq=q.eq;tgtEq=q.eq;shownRet=(q.eq/st.start-1)*100;tgtRet=shownRet;
+  lastTradeN=0;lastJournalN=0;typedFull="";typePos=0;hotUntil=0;hotAgent="";
+  $("toast").classList.remove("show");$("core").className="core";
+  syncModeUI();save();render();
+}
+// ---------- END MODE SWITCH ----------
 function quotedEquity(){
   var prices=pricesOf(R),any=false;
   COINS.forEach(function(s){if(prices[s])any=true;});
   if(any)return {eq:equityOf(st,prices),live:true};
   if(st.curve&&st.curve.length)return {eq:st.curve[st.curve.length-1][1],live:false};
   var basis=st.cash;
-  COINS.forEach(function(s){if(st.pos[s])basis+=st.pos[s].cost;});
+  COINS.forEach(function(s){var q=st.pos[s];if(q)basis+=isShort(q)?-(q.proceeds||q.cost):q.cost;});
   return {eq:basis,live:false};
 }
 function render(){
@@ -581,7 +783,7 @@ function render(){
   $("stage").className="stage"+(st.running?" running":"");
   if(Date.now()>hotUntil){$("core").className="core";$("core-sub").textContent=st.running?"PROCESSING":"STANDBY";hotAgent="";}
 
-  var up=0,mom=0,wide="—",wv=0,signals=0,liveN=0,blocked=0,blockedLines=[];
+  var up=0,mom=0,wide="—",wv=0,signals=0,liveN=0,blocked=0,blockedLines=[],mc0=cfgOf(st);
   COINS.forEach(function(s){
     var r=R[s],chg=hourChg(s),chgEl=document.querySelectorAll("[data-ch='"+s+"']");
     var chs=chg===null?"—":((chg>=0?"+":"")+chg.toFixed(2)+"%");
@@ -595,20 +797,24 @@ function render(){
       return;
     }
     liveN++;
-    if(r.up)up++;if(r.mom)mom++;if(r.vol>wv){wv=r.vol;wide=s;}
-    var v=st.pos[s]?"Holding":(r.up&&r.mom&&r.vol<=VOLCAP?"Entry signal":"Wait");
-    if(v==="Entry signal")signals++;
-    if(!st.pos[s]&&v!=="Entry signal"){
+    if(r.up)up++;if(r.r>=mc0.rsiLo&&r.r<=mc0.rsiHi)mom++;if(r.vol>wv){wv=r.vol;wide=s;}
+    var sig=entrySignal(st,r),mc=cfgOf(st),ssig=shortSignal(st,r);
+    var v=st.pos[s]?(isShort(st.pos[s])?"Holding SHORT":"Holding"):(sig?"LONG signal":(ssig?"SHORT signal":"Wait"));
+    if(st.blown&&!st.pos[s])v="Blown up";
+    if(v==="LONG signal"||v==="SHORT signal")signals++;
+    if(!st.pos[s]&&v!=="LONG signal"&&v!=="SHORT signal"){
       var whyB=null;
-      if(r.up&&!r.mom)whyB="RSI "+r.r.toFixed(0)+" out of zone";
+      if(st.blown)whyB=null;
       else if(r.up&&r.vol>VOLCAP)whyB="vol "+(100*r.vol).toFixed(2)+"%/hr";
-      else if(r.up&&r.mom&&r.vol<=VOLCAP&&(st.cool[s]||0)>Date.now())whyB="cooldown";
-      else if(r.up&&r.mom&&r.vol<=VOLCAP&&open.length>=MAXPOS)whyB="max positions";
+      else if(r.up&&!sig)whyB="RSI "+r.r.toFixed(0)+" outside "+mc.rsiLo+"–"+mc.rsiHi+(mc.breakout?" and no breakout":"");
+      else if((sig||ssig)&&(st.cool[s]||0)>Date.now())whyB="cooldown";
+      else if((sig||ssig)&&open.length>=mc.maxpos)whyB="max positions";
+      else if(ssig&&mc.cap*quotedEquity().eq-grossOf(st)<10)whyB="no room (100% of account used)";
       if(whyB){blocked++;blockedLines.push({t:Date.now(),sym:s,why:whyB});}
     }
     if($("sp-"+s))$("sp-"+s).textContent=fp(r.px);
     var tr=$("st-"+s);if(tr){tr.textContent=(r.up?"Up ":"Not up ")+(r.gap>=0?"+":"")+r.gap.toFixed(2)+"%";tr.className=r.up?"up":"dim";}
-    if($("sm-"+s))$("sm-"+s).textContent=r.r.toFixed(0)+(r.mom?" •":"");
+    if($("sm-"+s))$("sm-"+s).textContent=r.r.toFixed(0)+((r.r>=mc.rsiLo&&r.r<=mc.rsiHi)?" •":"")+(sig==="breakout"?" ⇧":"")+(ssig==="breakdown"?" ⇩":"");
     if($("sv-"+s))$("sv-"+s).textContent=(100*r.vol).toFixed(2)+"%";
     if($("ss-"+s))$("ss-"+s).textContent=v;
   });
@@ -626,7 +832,7 @@ function render(){
   var lastJ=st.journal.length?st.journal[st.journal.length-1].text:"no trades yet";
   var now=Date.now();
   setAgent("ag-trend",up>0,up+" of 6 in uptrend",false);
-  setAgent("ag-mom",mom>0,mom+" of 6 in zone",false);
+  setAgent("ag-mom",mom>0,mom+" of 6 in "+mc0.rsiLo+"–"+mc0.rsiHi+" zone",false);
   setAgent("ag-vol",liveN>0,"hot: "+wide,false);
   setAgent("ag-risk",st.running,"risk "+Math.round(st.risk*100)+"% · fee 0.1%",false);
   setAgent("ag-entry",signals>0||hotAgent==="ag-entry",signals?signals+" signal"+(signals>1?"s":""):lastJ,false);
@@ -653,8 +859,14 @@ function render(){
   // trade card + spark
   var focusSym=open[0]||(last&&last.sym)||"BTC";
   sparkSym=focusSym;
-  $("tr-sym").textContent=focusSym+(open[0]?"  LIVE":(last?"  last close":"  watch"));
-  if(open[0]){
+  var openSide=open[0]?(isShort(st.pos[open[0]])?"SHORT":"LONG"):(last?(last.side==="short"?"SHORT":"LONG"):"");
+  $("tr-sym").textContent=focusSym+(openSide?"  "+openSide:"")+(open[0]?"  LIVE":(last?"  last close":"  watch"));
+  if(open[0]&&isShort(st.pos[focusSym])){
+    var sq=st.pos[focusSym],spx=prices[focusSym]||sq.entry,spl=sq.proceeds-sq.qty*spx*(1+FEE);
+    $("tr-pl").textContent=(spl>=0?"+":"")+(spl/sq.cost*100).toFixed(2)+"%  "+sg(spl);
+    $("tr-pl").className=spl>=0?"up":"down";
+    $("tr-sub").textContent="shorted "+fp(sq.entry)+"  stop "+fp(sq.stop)+"  tgt "+fp(sq.target);
+  } else if(open[0]){
     var q=st.pos[focusSym],px=prices[focusSym]||q.entry,pl=px*(1-FEE)/(q.cost/q.qty)-1;
     $("tr-pl").textContent=(pl>=0?"+":"")+(pl*100).toFixed(2)+"%  "+sg((px*(1-FEE))*q.qty-q.cost);
     $("tr-pl").className=pl>=0?"up":"down";
@@ -662,7 +874,7 @@ function render(){
   } else if(last){
     $("tr-pl").textContent=sg(last.pnl)+"  "+(last.pct*100).toFixed(2)+"%";
     $("tr-pl").className=last.pnl>=0?"up":"down";
-    $("tr-sub").textContent="sold "+fp(last.exit);
+    $("tr-sub").textContent=(last.side==="short"?"covered ":"sold ")+fp(last.exit);
   } else {
     $("tr-pl").textContent="No open trade";$("tr-pl").className="dim";$("tr-sub").textContent="";
   }
@@ -672,15 +884,17 @@ function render(){
   var lines=[];
   blockedLines.forEach(function(b){lines.push({t:b.t,kind:"blocked",text:b.sym+"  "+b.why});});
   st.journal.slice(-30).forEach(function(j){
-    var kind=j.text.indexOf("Bought")===0?"buy":(j.text.indexOf("Sold")===0?"sell":"blocked");
-    lines.push({t:j.t,kind:kind,text:j.text.replace(/^Bought /," ").replace(/^Sold /," ")});
+    var kind=(j.text.indexOf("Bought")===0||j.text.indexOf("Shorted")===0)?"buy":((j.text.indexOf("Sold")===0||j.text.indexOf("Covered")===0)?"sell":"blocked");
+    var lt=j.text.indexOf("Shorted")===0?"SHORT":(j.text.indexOf("Covered")===0?"COVER":(j.text.indexOf("Bought LONG")===0?"BUY LONG":(j.text.indexOf("Sold LONG")===0?"SELL LONG":null)));
+    var lk=(lt==="SHORT"||lt==="COVER")?"short":kind;
+    lines.push({t:j.t,kind:lk,label:lt,text:j.text.replace(/^(Bought|Sold|Shorted|Covered) /," ")});
   });
   lines.sort(function(a,b){return b.t-a.t;});
   var shown=lines.slice(0,24);
   if(!shown.length)$("sesslog").innerHTML="<div class='dim'>"+(st.running?"waiting for a trade…":"press START to begin session")+"</div>";
   else{
     $("sesslog").innerHTML=shown.map(function(L,i){
-      var tag=L.kind==="buy"?"BUY":(L.kind==="sell"?"SELL":"BLOCKED");
+      var tag=L.label||(L.kind==="buy"?"BUY":(L.kind==="sell"?"SELL":"BLOCKED"));
       var extra=(i===0&&L.kind!=="blocked"&&typePos<L.text.length)?" typein":"";
       return "<div class='row"+(i===0&&lastJournalN<st.journal.length?" row-in":"")+"'><span class='ts'>"+ts(L.t)+"</span><span class='tag "+L.kind+"'>"+tag+"</span><span class='"+extra+"'>"+L.text+"</span></div>";
     }).join("");
@@ -690,7 +904,30 @@ function render(){
   lastTradeN=n;lastJournalN=st.journal.length;
   paintScorecard(eq,quote.live);
   paintHistory();
+  paintAggressive(eq);
+  var go=$("go");
+  if(st.blown){go.disabled=true;go.textContent="BLOWN UP";$("runlab").textContent="BLOWN UP";$("runlab").style.color="var(--red)";$("dot").className="dot";}
+  else go.disabled=false;
   paintMetrics();
+}
+function paintAggressive(eq){
+  var panel=$("agg-panel");if(!panel)return;
+  if(mode!=="aggressive"){panel.hidden=true;return;}
+  panel.hidden=false;
+  var a=accounts.aggressive,goal=10000;
+  var dd=maxDrawdown(a,eq),peak=Math.max(dd.peak||a.start,a.peak||0,eq);
+  var mult=a.start>0?eq/a.start:0,pct=Math.max(0,Math.min(100,eq/goal*100));
+  $("agg-eq").textContent=money(eq);$("agg-eq").className="agg-eq "+(eq>=a.start?"up":"down");
+  $("agg-mult").textContent=(mult>=0.995&&mult<1?"0.99":(mult>=10?mult.toFixed(1):mult.toFixed(2)))+"x";
+  $("agg-fill").style.width=pct>0?"max(4px,"+pct.toFixed(2)+"%)":"0";
+  $("agg-barwrap").setAttribute("aria-valuenow",String(Math.round(eq)));
+  $("agg-pct").textContent=(pct<1?pct.toFixed(2):pct.toFixed(1))+"% of the way to $10,000";
+  $("agg-peak").textContent=money(peak);
+  $("agg-dd").textContent=(dd.pct*100).toFixed(1)+"%";
+  $("agg-dd").className=dd.pct>0?"down":"";
+  var blown=!!a.blown;
+  panel.classList.toggle("blown",blown);
+  $("agg-blown").hidden=!blown;
 }
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
 function fmtDays(d){
@@ -730,12 +967,12 @@ function paintHistory(){
   var list=$("history-list");if(!list)return;
   var open=COINS.filter(function(s){return st.pos[s];});
   var note=$("open-note");
-  if(note)note.textContent=open.length?"Still open: "+open.join(", ")+". A row appears here after the coin is sold.":"Closed trades only. Open trades stay on the terminal until they sell.";
+  if(note)note.textContent=open.length?"Still open: "+open.join(", ")+". A row appears here after the trade closes.":"Closed trades only. Open trades stay on the terminal until they close.";
   var rows=st.trades.slice().reverse();
   if(!rows.length){list.innerHTML="<div class='empty'>No closed trades yet. On the terminal, press START and leave this screen open.</div>";return;}
   list.innerHTML=rows.map(function(t){
     var cls=t.pnl>=0?"up":"down";
-    return "<article class='hrow glass'><div class='hrow-top'><b>"+esc(t.sym)+"</b><span class='"+cls+"'>"+signedMoney(t.pnl)+"</span></div><div class='dim'>"+esc(tm(t.t1))+" · in "+esc(fp(t.entry))+" · out "+esc(fp(t.exit))+" · "+(t.pct*100).toFixed(2)+"%</div><div>"+esc(t.why||"")+"</div></article>";
+    return "<article class='hrow glass'><div class='hrow-top'><b>"+esc(t.sym)+" <span class='sidetag "+(t.side==="short"?"short":"long")+"'>"+(t.side==="short"?"SHORT":"LONG")+"</span></b><span class='"+cls+"'>"+signedMoney(t.pnl)+"</span></div><div class='dim'>"+esc(tm(t.t1))+" · in "+esc(fp(t.entry))+" · out "+esc(fp(t.exit))+" · "+(t.pct*100).toFixed(2)+"%</div><div>"+esc(t.why||"")+"</div></article>";
   }).join("");
 }
 
@@ -833,22 +1070,31 @@ function startLoop(){if(!raf){lastTs=0;raf=requestAnimationFrame(loop);}}
 function stopLoop(){if(raf)cancelAnimationFrame(raf);raf=0;}
 
 $("go").onclick=function(){
+  if(st.blown)return;
   st.running=!st.running;
   if(st.running){st.upT0=Date.now();if(!st.curve.length&&Object.keys(R).length)st.curve.push([Date.now(),equityOf(st,pricesOf(R))]);}
   else{st.upMs=upMs();st.upT0=null;}
   save();tick();
 };
+function resetChoice(){
+  var c=MODES[mode],b,risk=parseInt($("risk").value,10);
+  if(mode==="aggressive"){b=c.start;}
+  else{b=parseFloat($("bal").value);if(!(b>=100))b=1000;b=Math.min(b,1e6);}
+  if(c.riskOpts.indexOf(risk)<0)risk=Math.round(c.risk*100);
+  return {b:b,risk:risk};
+}
 function openReset(){
-  var b=parseFloat($("bal").value);if(!(b>=100))b=1000;b=Math.min(b,1e6);
-  var risk=parseInt($("risk").value,10);if(!(risk>=2&&risk<=4))risk=3;
-  $("modal-copy").textContent="Start again at "+money(b)+" with "+risk+"% risk. This erases the balance, open trades, and history saved on this device. Nothing is sent to an exchange.";
+  var ch=resetChoice();
+  $("modal-title").textContent=mode==="aggressive"?"Reset aggressive account?":"Reset paper account?";
+  $("modal-copy").textContent="Start the "+MODES[mode].name+" account again at "+money(ch.b)+" with "+ch.risk+"% risk. This erases that account's balance, open trades, and history saved on this device. Your "+(mode==="aggressive"?"Standard":"Aggressive")+" account is not touched. Nothing is sent to an exchange.";
   $("modal").hidden=false;
   $("modal-cancel").focus();
 }
 function closeReset(){$("modal").hidden=true;}
 function applyReset(){
-  var b=parseFloat($("bal").value);if(!(b>=100))b=1000;b=Math.min(b,1e6);
-  st=fresh(b,parseInt($("risk").value,10)/100);$("bal").value=b;
+  var ch=resetChoice(),b=ch.b;
+  st=accounts[mode]=fresh(b,ch.risk/100,mode);
+  $("bal").value=b;
   shownEq=b;shownRet=0;tgtEq=b;tgtRet=0;prevPx={};lastTradeN=0;lastJournalN=0;typedFull="";typePos=0;
   parts=[];lastNet=null;hotUntil=0;hotAgent="";blockedNote={};
   $("core").className="core";$("toast").classList.remove("show");
@@ -857,6 +1103,9 @@ function applyReset(){
 }
 $("reset").onclick=openReset;
 if($("reset2"))$("reset2").onclick=openReset;
+if($("agg-reset"))$("agg-reset").onclick=function(){if(mode!=="aggressive")switchMode("aggressive");openReset();};
+$("mode-standard").onclick=function(){switchMode("standard");};
+$("mode-agg").onclick=function(){switchMode("aggressive");};
 $("modal-cancel").onclick=closeReset;
 $("modal-ok").onclick=applyReset;
 $("modal").addEventListener("click",function(e){if(e.target===$("modal"))closeReset();});
@@ -873,11 +1122,12 @@ $("risk").onchange=function(){st.risk=parseInt($("risk").value,10)/100;save();re
 window.addEventListener("resize",function(){lastNet=null;drawSpark(sparkSym);});
 document.addEventListener("visibilitychange",function(){if(document.hidden)stopLoop();else startLoop();});
 
+syncModeUI();
 buildTicker();
 render();tick();setInterval(tick,15000);startLoop();
 if("serviceWorker" in navigator){
   window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(function(){});});
 }
 })();}
-if(typeof module!=="undefined")module.exports={readings:readings,stepEngine:stepEngine,equityOf:equityOf,pricesOf:pricesOf,COINS:COINS,accountStats:accountStats,maxDrawdown:maxDrawdown,FEE:FEE,CAPPCT:CAPPCT,TARGET_R:TARGET_R,SM:SM,VOLCAP:VOLCAP,MAXPOS:MAXPOS,COOLMS:COOLMS};
+if(typeof module!=="undefined")module.exports={grossOf:grossOf,isShort:isShort,shortSignal:shortSignal,MODES:MODES,entrySignal:entrySignal,trackEquity:trackEquity,readings:readings,stepEngine:stepEngine,equityOf:equityOf,pricesOf:pricesOf,COINS:COINS,accountStats:accountStats,maxDrawdown:maxDrawdown,FEE:FEE,CAPPCT:CAPPCT,TARGET_R:TARGET_R,SM:SM,VOLCAP:VOLCAP,MAXPOS:MAXPOS,COOLMS:COOLMS};
 </script></body></html>
