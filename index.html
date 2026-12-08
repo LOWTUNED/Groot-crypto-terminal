@@ -248,6 +248,24 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
 .agg-blown p{margin:4px 0 8px;font-size:12px}
 .agg-blown button{border-color:var(--red);color:var(--red);font-weight:700}
 .agg.blown .agg-fill{background:var(--red);box-shadow:none}
+/* options box inside the aggressive panel */
+.opt-box{margin-top:10px;padding:10px;border:1px solid rgba(61,232,255,.35);border-radius:8px;background:rgba(0,0,0,.28)}
+.opt-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.opt-head .agg-title{color:var(--c)}
+.opt-toggle{min-height:44px;min-width:92px;font-weight:700;letter-spacing:1px;border-radius:99px;border-color:var(--dim);color:var(--dim)}
+.opt-toggle.on{background:var(--c);border-color:var(--c);color:#021016;box-shadow:0 0 12px rgba(61,232,255,.4)}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.opt-grid div{padding:5px 8px;border:1px solid rgba(61,232,255,.2);border-radius:8px;background:rgba(0,0,0,.25);min-width:0}
+.opt-grid span{display:block;font-size:9px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase}
+.opt-grid b{font-size:14px;white-space:nowrap}
+.opt-title{margin-top:8px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.opt-badge{font-size:10px;letter-spacing:1px;padding:2px 7px;border-radius:4px;font-weight:700}
+.opt-badge.call{background:rgba(61,255,122,.15);color:var(--g);border:1px solid rgba(61,255,122,.5)}
+.opt-badge.put{background:rgba(255,77,94,.15);color:var(--red);border:1px solid rgba(255,77,94,.5)}
+.opt-badge.est{background:rgba(255,194,71,.12);color:var(--amb);border:1px solid rgba(255,194,71,.5)}
+.opt-badge.live{background:rgba(61,232,255,.12);color:var(--c);border:1px solid rgba(61,232,255,.5)}
+.opt-idle{margin-top:8px;font-size:12px}
+.opt-note{margin:6px 0 0;font-size:10px;color:var(--dim);line-height:1.35}
 @media (prefers-reduced-motion:reduce){
   .ticker-track,.core-sphere,.core-glow,.core-ring,.sat.on .orb,.dot.on,.stage::before,.stage::after,.coin{animation:none}
   .flash-up,.flash-down{animation-duration:.2s}
@@ -295,6 +313,12 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
     <div class="agg-stats">
       <div><span>Peak equity</span><b id="agg-peak">$100.00</b></div>
       <div><span>Max drawdown</span><b id="agg-dd">0.0%</b></div>
+    </div>
+    <div class="opt-box" id="opt-box">
+      <div class="opt-head"><div class="agg-title">Options · fake money</div><button type="button" class="opt-toggle on" id="opt-toggle" aria-pressed="true">ON</button></div>
+      <div id="opt-card"></div>
+      <p class="opt-note" id="opt-src">Prices: checking Deribit…</p>
+      <p class="opt-note" id="opt-gen">Only buys calls and puts on BTC and ETH, so the most it can lose is what it paid. Fractional contracts are allowed here because the account is tiny (real Deribit contracts start at 0.1 BTC or 1 ETH).</p>
     </div>
     <p class="agg-note">High risk test with fake money. Most accounts like this lose most of their money.</p>
     <div class="agg-blown" id="agg-blown" hidden>
@@ -408,6 +432,8 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
           <li>A 0.1% fee is taken when a trade opens and again when it closes.</li>
           <li>One coin can use up to 100% of the account. Longs and shorts together never add up to more than 100% of the account. At most 2 coins are open at once.</li>
           <li>A coin moving more than 3% in an hour is skipped. After a sale, that coin waits 6 hours.</li>
+          <li>OPTIONS (switch on the terminal, default ON): on a strong up-trend in BTC or ETH it buys a CALL, on a strong down-trend a PUT. The option expires in 3–14 days and is slightly out of the money. It only buys, never sells options, so the most it can lose is what it paid. Up to your risk % of the account goes into one option, and only 1 option is open at a time. While Options are ON, the bot keeps about that much of the account free for an option, so one coin can use a bit less than 100%.</li>
+          <li>The option is sold at +100% of what was paid, at -50%, when the trend flips, or 1 day before it expires. Prices come from Deribit's public data (bought at the ask, sold at the bid). If Deribit can't be reached, prices are estimated and labeled that way. Fee about 0.03% of the coin's price per contract. Fractional contracts allowed.</li>
           <li>If the account drops below $10, it is marked Blown up.</li>
         </ul>
         <p class="dim">Prices and new trades update only while this screen is open. Closing the app pauses the session.</p>
@@ -488,7 +514,7 @@ function recentLow(series,n){var lo=Infinity;for(var j=Math.max(0,series.length-
 function isShort(q){return !!q&&q.side==="short";}
 // what a position is worth to the account right now: longs add their value, shorts subtract the cost to buy back
 function posValue(q,px){return isShort(q)?-q.qty*px:q.qty*px;}
-function grossOf(st){var t=0;COINS.forEach(function(s){var q=st.pos[s];if(q)t+=q.cost;});return t;}
+function grossOf(st){var t=0;COINS.forEach(function(s){var q=st.pos[s];if(q)t+=q.cost;});if(st.opt)t+=Math.max(st.opt.cost||0,optValueNow(st.opt));return t;}
 // aggressive only: trend down, and RSI 25-55 or a breakdown below the 24h low
 function shortSignal(st,r){
   if(!st||st.mode!=="aggressive")return null;
@@ -503,7 +529,9 @@ function entrySignal(st,r){
   if(c.breakout&&isFinite(r.hi24)&&r.px>r.hi24)return "breakout";
   return null;
 }
-function equityOf(st,prices){var t=st.cash;COINS.forEach(function(s){var q=st.pos[s];if(q&&prices[s])t+=posValue(q,prices[s]);});return t;}
+function equityOf(st,prices){var t=st.cash;COINS.forEach(function(s){var q=st.pos[s];if(q&&prices[s])t+=posValue(q,prices[s]);});if(st.opt)t+=optValueNow(st.opt);return t;}
+function optReserve(st,eq){return (st.mode==="aggressive"&&st.optOn!==false&&!st.opt&&!st.blown)?eq*(st.risk+0.02):0;}
+function optValueNow(o){return o?(isFinite(o.val)?o.val:o.cost):0;}
 function stepEngine(st,R,now){
   var c=cfgOf(st),prices=pricesOf(R),agg=st.mode==="aggressive";
   COINS.forEach(function(s){var r=R[s];if(!r||!r.ok)return;var q=st.pos[s],px=r.px;
@@ -527,8 +555,10 @@ function stepEngine(st,R,now){
     } else if(!st.blown&&entrySignal(st,r)&&Object.keys(st.pos).length<c.maxpos&&(st.cool[s]||0)<=now){
       var eq=equityOf(st,prices),sd=c.sm*r.a;
       // aggressive: longs + shorts together can never be more than 100% of equity (no leverage)
-      var room=agg?Math.max(0,eq*c.cap-grossOf(st)):Infinity;
-      var notional=Math.min(eq*st.risk/(sd/px),eq*c.cap,st.cash/(1+FEE),room);
+      // while Options are ON and none is open, a slice of the account is kept free so an option can be bought
+      var reserve=optReserve(st,eq);
+      var room=agg?Math.max(0,eq*c.cap-grossOf(st)-reserve):Infinity;
+      var notional=Math.min(eq*st.risk/(sd/px),eq*c.cap,(st.cash-reserve)/(1+FEE),room);
       if(notional>=10){var qty=notional/(px*(1+FEE)),cost=qty*px*(1+FEE);st.cash-=cost;
         var sig=entrySignal(st,r);
         var why="Trend up (fast average "+r.gap.toFixed(2)+"% above slow), RSI "+r.r.toFixed(0)+(sig==="breakout"?", broke above 24h high "+fp(r.hi24):"")+", moving "+(100*r.vol).toFixed(2)+"% per hour";
@@ -536,7 +566,7 @@ function stepEngine(st,R,now){
         st.journal.push({t:now,text:"Bought "+(agg?"LONG ":"")+s+" at "+fp(px)+" ("+money(cost)+"), risking about "+money(qty*sd)});}}
     else if(agg&&!st.blown&&shortSignal(st,r)&&Object.keys(st.pos).length<c.maxpos&&(st.cool[s]||0)<=now){
       var seq=equityOf(st,prices),ssd=c.sm*r.a;
-      var sroom=Math.max(0,seq*c.cap-grossOf(st));
+      var sroom=Math.max(0,seq*c.cap-grossOf(st)-optReserve(st,seq));
       var snotional=Math.min(seq*st.risk/(ssd/px),seq*c.cap,sroom);
       if(snotional>=10){var sqty=snotional/(px*(1+FEE)),proceeds=sqty*px*(1-FEE);st.cash+=proceeds;
         var ssig=shortSignal(st,r);
@@ -590,12 +620,137 @@ function accountStats(st,equity,now){
   var proving=n>=30&&pnl>0&&winRate>0.4&&days>=14;
   return {trades:n,wins:wins,losses:n-wins,pnl:pnl,realized:realized,winRate:winRate,days:days,maxDrawdown:dd.pct,maxDrawdownDollars:dd.dollars,proving:proving};
 }
+
+// ---------- OPTIONS (aggressive account only, fake money, buying only) ----------
+// Prices come from Deribit's public data (quoted in BTC/ETH, converted to dollars with the index price).
+// If Deribit can't be reached, prices are estimated with Black-Scholes and clearly labeled "estimated".
+var OPT={coins:["BTC","ETH"],minDays:3,maxDays:14,wantDays:7,otmMin:0.005,otmMax:0.06,otmWant:0.025,maxSpread:0.25,
+  feeRate:0.0003,feeCap:0.125,settleFeeRate:0.00015,tp:1.0,sl:-0.5,exitBeforeMs:86400e3,gapMin:0.5,minCost:2,quoteStaleMs:180e3,coolMs:6*3600e3};
+function normCdf(x){var t=1/(1+0.2316419*Math.abs(x)),d=0.3989423*Math.exp(-x*x/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p;}
+function bsPrice(type,S,K,T,iv){
+  if(!(T>0)||!(iv>0)){return type==="CALL"?Math.max(S-K,0):Math.max(K-S,0);}
+  var sd=iv*Math.sqrt(T),d1=(Math.log(S/K)+0.5*iv*iv*T)/sd,d2=d1-sd;
+  return type==="CALL"?S*normCdf(d1)-K*normCdf(d2):K*normCdf(-d2)-S*normCdf(-d1);}
+function bsDelta(type,S,K,T,iv){
+  if(!(T>0)||!(iv>0)){return type==="CALL"?(S>K?1:0):(S<K?-1:0);}
+  var d1=(Math.log(S/K)+0.5*iv*iv*T)/(iv*Math.sqrt(T));return type==="CALL"?normCdf(d1):normCdf(d1)-1;}
+var MONTHS=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+// "BTC-18DEC26-50000-C" -> {cur,expiry(ms, 08:00 UTC),strike,type}
+function parseInstrument(n){
+  var m=/^(BTC|ETH)-(\d{1,2})([A-Z]{3})(\d{2})-(\d+)(?:d(\d+))?-([CP])$/.exec(String(n||""));if(!m)return null;
+  var mo=MONTHS.indexOf(m[3]);if(mo<0)return null;
+  return {cur:m[1],expiry:Date.UTC(2000+parseInt(m[4],10),mo,parseInt(m[2],10),8,0,0),strike:parseFloat(m[5]+(m[6]?"."+m[6]:"")),type:m[7]==="C"?"CALL":"PUT"};}
+function instName(cur,expiry,strike,type){var d=new Date(expiry);return cur+"-"+d.getUTCDate()+MONTHS[d.getUTCMonth()]+String(d.getUTCFullYear()).slice(2)+"-"+strike+"-"+(type==="CALL"?"C":"P");}
+function optUnitFee(idx,unitPrice){return Math.min(OPT.feeRate*idx,OPT.feeCap*unitPrice);}
+// Deribit book summary (coin-quoted) -> dollar quotes
+function chainFromSummary(rows,cur,idx){
+  var out=[];(rows||[]).forEach(function(x){
+    var p=parseInstrument(x.instrument_name);if(!p||p.cur!==cur)return;
+    var ix=idx>0?idx:x.estimated_delivery_price;if(!(ix>0))return;
+    out.push({inst:x.instrument_name,cur:cur,type:p.type,strike:p.strike,expiry:p.expiry,
+      bid:x.bid_price>0?x.bid_price*ix:0,ask:x.ask_price>0?x.ask_price*ix:0,mark:x.mark_price>0?x.mark_price*ix:0,
+      iv:x.mark_iv>0?x.mark_iv/100:null,idx:ix,fwd:x.underlying_price>0?x.underlying_price:ix,src:"Deribit"});});
+  return out;}
+function quoteFromTicker(t,cur){
+  if(!t||!(t.index_price>0))return null;var ix=t.index_price;
+  return {bid:t.best_bid_price>0?t.best_bid_price*ix:0,ask:t.best_ask_price>0?t.best_ask_price*ix:0,mark:t.mark_price>0?t.mark_price*ix:0,
+    iv:t.mark_iv>0?t.mark_iv/100:null,delta:t.greeks&&isFinite(t.greeks.delta)?t.greeks.delta:null,idx:ix,t:Date.now(),src:"Deribit"};}
+// Made-up (Black-Scholes) option chain used only when Deribit can't be reached
+function estimatedChain(cur,spot,iv,now){
+  var out=[],step=cur==="BTC"?Math.max(500,Math.round(spot*0.01/500)*500):Math.max(10,Math.round(spot*0.01/10)*10);
+  var d0=new Date(now),fr=[];
+  for(var k=0;k<20;k++){var d=new Date(Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth(),d0.getUTCDate()+k,8,0,0));if(d.getUTCDay()===5&&d.getTime()-now>2*86400e3&&d.getTime()-now<16*86400e3)fr.push(d.getTime());}
+  var lo=Math.floor(spot*0.9/step)*step,hi=Math.ceil(spot*1.1/step)*step;
+  fr.forEach(function(ex){for(var K=lo;K<=hi;K+=step){["CALL","PUT"].forEach(function(ty){
+    var T=(ex-now)/(365*86400e3),m=bsPrice(ty,spot,K,T,iv);if(!(m>0))return;
+    out.push({inst:instName(cur,ex,K,ty),cur:cur,type:ty,strike:K,expiry:ex,bid:m*0.97,ask:m*1.03,mark:m,iv:iv,idx:spot,fwd:spot,src:"estimated"});});}});
+  return out;}
+// Which option (if any) the aggressive signals want right now
+function optionSignal(st,R,now){
+  var best=null;
+  OPT.coins.forEach(function(cur){var r=R[cur];if(!r||!r.ok||r.vol>VOLCAP)return;
+    if(st.optCool&&st.optCool[cur]>now)return;
+    var ty=null;
+    if(r.up&&entrySignal(st,r)&&r.gap>=OPT.gapMin)ty="CALL";
+    else if(r.down&&shortSignal(st,r)&&r.gap<=-OPT.gapMin)ty="PUT";
+    if(ty&&(!best||Math.abs(r.gap)>Math.abs(best.gap)))best={cur:cur,type:ty,gap:r.gap,px:r.px};});
+  return best;}
+// Pick a short-dated, slightly out-of-the-money contract with a sane spread
+function pickOption(type,chain,spot,now){
+  var best=null,bs=1e9;
+  (chain||[]).forEach(function(c){
+    if(c.type!==type)return;var days=(c.expiry-now)/86400e3;if(days<OPT.minDays||days>OPT.maxDays)return;
+    var otm=type==="CALL"?c.strike/spot-1:1-c.strike/spot;if(otm<OPT.otmMin||otm>OPT.otmMax)return;
+    if(!(c.ask>0)||!(c.bid>0))return;if((c.ask-c.bid)/c.ask>OPT.maxSpread)return;
+    var sc=Math.abs(days-OPT.wantDays)/OPT.wantDays+Math.abs(otm-OPT.otmWant)/OPT.otmWant+(c.ask-c.bid)/c.ask;
+    if(sc<bs){bs=sc;best=c;}});
+  return best;}
+function optSellUnit(q){return q.bid>0?q.bid:q.mark;}
+function optBuyUnit(q){return q.ask>0?q.ask:q.mark;}
+function optEstimateQuote(o,spot,iv,now){
+  var T=Math.max(0,(o.expiry-now)/(365*86400e3)),m=bsPrice(o.type,spot,o.strike,T,iv||o.iv||0.6);
+  return {bid:m*0.97,ask:m*1.03,mark:m,iv:iv||o.iv||0.6,delta:bsDelta(o.type,spot,o.strike,T,iv||o.iv||0.6),idx:spot,t:now,src:"estimated"};}
+function optClose(st,o,unit,now,why,src,settle){
+  var fee=settle?optUnitFee2(o.idx,unit):optUnitFee(o.idx,unit);
+  var proceeds=o.qty*(unit-fee),pnl=proceeds-o.cost;
+  st.cash+=proceeds;st.opt=null;
+  st.optCool=st.optCool||{};st.optCool[o.cur]=now+OPT.coolMs;
+  st.trades.push({sym:o.cur,kind:"option",type:o.type,side:"long",inst:o.inst,strike:o.strike,expiry:o.expiry,qty:o.qty,t0:o.t,t1:now,entry:o.unitIn,exit:unit,pnl:pnl,pct:pnl/o.cost,why:why,inWhy:o.why,est:(src==="estimated"||o.src==="estimated")});
+  st.journal.push({t:now,text:"Sold "+o.type+" "+o.cur+" "+fmtStrike(o.strike)+" ("+fmtExp(o.expiry)+") at "+money(unit)+" each. "+why+". Result "+sg(pnl)+(src==="estimated"?" (estimated price)":"")});}
+function optUnitFee2(idx,intr){return intr>0?Math.min(OPT.settleFeeRate*idx,OPT.feeCap*intr):0;}
+function fmtStrike(k){return "$"+Math.round(k).toLocaleString("en-US");}
+function fmtExp(ms){var d=new Date(ms);return d.getUTCDate()+" "+MONTHS[d.getUTCMonth()].charAt(0)+MONTHS[d.getUTCMonth()].slice(1).toLowerCase();}
+// md = market data the page fetched: {pick:{BTCCALL:quote,...}, quotes:{inst:quote}, iv:{BTC:..}, settle:{BTC:price}}
+// running = the aggressive bot is switched on (entries and normal exits only happen then; expiry settlement always happens)
+function stepOptions(st,R,now,md,running){
+  if(!st||st.mode!=="aggressive")return;
+  md=md||{};var prices=pricesOf(R),o=st.opt;
+  if(o){
+    if(now>=o.expiry){
+      var sp=(md.settle&&md.settle[o.cur])||prices[o.cur]||o.idx;
+      var intr=o.type==="CALL"?Math.max(sp-o.strike,0):Math.max(o.strike-sp,0);
+      o.idx=sp;optClose(st,o,intr,now,"Expired: settled at its value "+money(intr)+" each",(md.settle&&md.settle[o.cur])?"Deribit":"estimated",true);
+    } else {
+      var q=md.quotes&&md.quotes[o.inst];
+      if(!q||now-q.t>OPT.quoteStaleMs)q=optEstimateQuote(o,prices[o.cur]||o.idx,(md.iv&&md.iv[o.cur])||o.iv,now);
+      o.q=q;o.src=q.src;o.idx=q.idx||o.idx;if(q.delta!=null)o.delta=q.delta;if(q.iv)o.iv=q.iv;
+      var su=optSellUnit(q);o.val=o.qty*(su-optUnitFee(o.idx,su));
+      if(running||st.blown){
+        var ratio=o.qty*su/o.cost-1,r=R[o.cur],exit=null;
+        if(now>=o.expiry-OPT.exitBeforeMs)exit="1 day before expiry";
+        else if(ratio>=OPT.tp)exit="Profit Taker: option doubled (+100%)";
+        else if(ratio<=OPT.sl)exit="Stop Guard: option lost half its price (-50%)";
+        else if(r&&r.ok&&((o.type==="CALL"&&r.f<r.s)||(o.type==="PUT"&&r.f>r.s)))exit="Trend Radar: trend flipped";
+        if(exit)optClose(st,o,su,now,exit,q.src,false);
+      }
+    }
+  } else if(running&&st.optOn!==false&&!st.blown){
+    var sig=optionSignal(st,R,now);
+    var c=sig&&md.pick&&md.pick[sig.cur+sig.type];
+    if(c){
+      var ask=optBuyUnit(c),idx=c.idx||prices[sig.cur],eq=equityOf(st,prices);
+      var uf=optUnitFee(idx,ask),room=Math.max(0,eq*cfgOf(st).cap*0.98-grossOf(st));
+      var budget=Math.min(eq*st.risk,st.cash,room),qty=budget/(ask+uf),cost=qty*(ask+uf);
+      if(qty>0&&cost>=OPT.minCost){
+        var sb=c.bid>0?c.bid:c.mark;
+        var why="Strong "+(sig.type==="CALL"?"up":"down")+"-trend ("+(sig.gap>0?"+":"")+sig.gap.toFixed(2)+"% fast vs slow average), "+(sig.type==="CALL"?"call":"put")+" "+(Math.abs(c.strike/sig.px-1)*100).toFixed(1)+"% out of the money";
+        st.cash-=cost;
+        st.opt={cur:sig.cur,type:sig.type,inst:c.inst,strike:c.strike,expiry:c.expiry,qty:qty,unitIn:ask,fee:qty*uf,cost:cost,t:now,idx:idx,iv:c.iv,delta:c.delta!=null?c.delta:null,src:c.src,why:why,
+          q:{bid:c.bid,ask:c.ask,mark:c.mark,iv:c.iv,delta:c.delta,idx:idx,t:now,src:c.src},val:qty*(sb-optUnitFee(idx,sb))};
+        st.journal.push({t:now,text:"Bought "+sig.type+" "+sig.cur+" "+fmtStrike(c.strike)+" ("+fmtExp(c.expiry)+") at "+money(ask)+" each x "+qty.toFixed(4)+" = "+money(cost)+" incl. fee, can lose at most that"+(c.src==="estimated"?" (estimated price)":"")});
+      }
+    }
+  }
+  trackEquity(st,equityOf(st,prices),now);
+}
+// ---------- END OPTIONS ----------
 // ---------- END ENGINE ----------
 if(typeof document!=="undefined"){(function(){
 // Standard keeps the original save key, so the existing saved account is migrated as-is.
 var KEY="groot_crypto_paper_v1",AGG_KEY="groot_crypto_paper_aggressive_v1",MODE_KEY="groot_crypto_mode_v1";
 var base={},live={},lastOk=0,lastCandles=0,R={};
-function fresh(bal,risk,mode){return {mode:mode||"standard",start:bal,cash:bal,pos:{},cool:{},trades:[],journal:[],curve:[],risk:risk,running:false,upMs:0,upT0:null,createdAt:Date.now(),peak:bal,maxDD:0,blown:false};}
+function fresh(bal,risk,mode){var a={mode:mode||"standard",start:bal,cash:bal,pos:{},cool:{},trades:[],journal:[],curve:[],risk:risk,running:false,upMs:0,upT0:null,createdAt:Date.now(),peak:bal,maxDD:0,blown:false};
+  if(a.mode==="aggressive"){a.optOn=true;a.opt=null;a.optCool={};}return a;}
 function loadAcct(key){var a=null;try{a=JSON.parse(localStorage.getItem(key));}catch(e){a=null;}return (a&&a.start)?a:null;}
 function normalize(a,mode){
   var c=MODES[mode];
@@ -616,6 +771,12 @@ function normalize(a,mode){
     a.peak=a.start;(a.curve||[]).forEach(function(p){if(p&&isFinite(p[1])&&p[1]>a.peak)a.peak=p[1];});
   }
   if(typeof a.maxDD!=="number"||!isFinite(a.maxDD))a.maxDD=0;
+  if(mode==="aggressive"){
+    // older saves have no options fields: options default to ON, nothing open
+    if(typeof a.optOn!=="boolean")a.optOn=true;
+    if(!a.optCool||typeof a.optCool!=="object")a.optCool={};
+    if(!a.opt||typeof a.opt!=="object"||!a.opt.inst||!(a.opt.qty>0)||!(a.opt.cost>0))a.opt=null;
+  }else{delete a.opt;delete a.optOn;delete a.optCool;}
   if(a.running)a.upT0=Date.now();
   return a;
 }
@@ -697,15 +858,87 @@ function buildTicker(){
   $("scan-body").innerHTML=COINS.map(function(s){return "<tr><td>"+s+"</td><td class='px' id='sp-"+s+"'>—</td><td id='st-"+s+"' class='dim'></td><td id='sm-"+s+"'></td><td id='sv-"+s+"'></td><td id='ss-"+s+"'></td></tr>";}).join("");
 }
 
+// ---------- DERIBIT (public data, no keys) ----------
+var DERIBIT="https://www.deribit.com/api/v2/public/";
+var optNet={ok:null,lastErr:"",lastOk:0,chain:{},quotes:{},pick:{},settle:{},status:"",pinged:0,tries:{}};
+async function deribit(path,ms){
+  var ctl=typeof AbortController!=="undefined"?new AbortController():null,tm=ctl?setTimeout(function(){ctl.abort();},ms||9000):null;
+  try{var r=await fetch(DERIBIT+path,ctl?{signal:ctl.signal}:undefined);if(!r.ok)throw new Error("HTTP "+r.status);
+    var j=await r.json();if(!j||j.result===undefined)throw new Error("bad reply");optNet.ok=true;optNet.lastOk=Date.now();return j.result;}
+  catch(e){optNet.ok=false;optNet.lastErr=String(e&&e.message||e);throw e;}
+  finally{if(tm)clearTimeout(tm);}
+}
+// rough yearly volatility from the last week of hourly closes (used only for estimated prices)
+function estIV(cur){
+  var a=(base[cur]||[]).slice(-169);if(a.length<24)return 0.65;
+  var rs=[];for(var i=1;i<a.length;i++)if(a[i]>0&&a[i-1]>0)rs.push(Math.log(a[i]/a[i-1]));
+  var mean=rs.reduce(function(x,y){return x+y;},0)/rs.length,v=rs.reduce(function(x,y){return x+(y-mean)*(y-mean);},0)/Math.max(1,rs.length-1);
+  return Math.max(0.35,Math.min(1.5,Math.sqrt(v)*Math.sqrt(8760)*1.1));
+}
+async function getChain(cur,spot,now){
+  var c=optNet.chain[cur];if(c&&now-c.t<60e3&&(c.src==="Deribit"||optNet.ok===false))return c.rows;
+  try{
+    var rows=await deribit("get_book_summary_by_currency?currency="+cur+"&kind=option",12000);
+    var idx=(rows.length&&rows[0].estimated_delivery_price)||spot;
+    var ch=chainFromSummary(rows,cur,idx);
+    optNet.chain[cur]={t:now,src:"Deribit",rows:ch};return ch;
+  }catch(e){
+    var est=estimatedChain(cur,spot,estIV(cur),now);
+    optNet.chain[cur]={t:now,src:"estimated",rows:est};return est;
+  }
+}
+// Gets everything stepOptions needs: a fresh quote for any open option, or a contract to buy when a signal exists
+async function refreshOptions(now){
+  var a=accounts.aggressive;
+  var wanted=(mode==="aggressive")||a.running||a.opt;
+  if(!wanted)return;
+  var md={pick:{},quotes:optNet.quotes,iv:{},settle:optNet.settle};
+  OPT.coins.forEach(function(cur){md.iv[cur]=estIV(cur);});
+  // lightweight check so the screen can say whether prices are live
+  if(now-optNet.pinged>60e3||optNet.ok===null){optNet.pinged=now;try{await deribit("get_index_price?index_name=btc_usd",6000);}catch(e){}}
+  if(a.opt){
+    var o=a.opt;
+    if(now>=o.expiry){
+      try{var dp=await deribit("get_delivery_prices?index_name="+o.cur.toLowerCase()+"_usd&offset=0&count=10",8000);
+        var day=new Date(o.expiry).toISOString().slice(0,10);
+        (dp.data||[]).forEach(function(x){if(x.date===day&&x.delivery_price>0)optNet.settle[o.cur]=x.delivery_price;});}catch(e){}
+    }else{
+      try{var t=await deribit("ticker?instrument_name="+encodeURIComponent(o.inst),8000);var q=quoteFromTicker(t,o.cur);if(q)optNet.quotes[o.inst]=q;}catch(e){}
+    }
+  } else if(a.running&&a.optOn!==false&&!a.blown){
+    var sig=optionSignal(a,R,now);
+    if(!sig)optNet.status="";
+    if(sig){
+      var key=sig.cur+sig.type,cached=optNet.pick[key];
+      if(cached&&now-cached.t<20e3){md.pick[key]=cached.c;}
+      else if(now-(optNet.tries[key]||0)>=20e3){
+        optNet.tries[key]=now;
+        var chain=await getChain(sig.cur,sig.px,now),c=pickOption(sig.type,chain,sig.px,now);
+        if(c&&c.src==="Deribit"){
+          try{var tk=await deribit("ticker?instrument_name="+encodeURIComponent(c.inst),8000),q2=quoteFromTicker(tk,sig.cur);
+            if(q2&&q2.ask>0&&q2.bid>0&&(q2.ask-q2.bid)/q2.ask<=OPT.maxSpread){c=Object.assign({},c,{bid:q2.bid,ask:q2.ask,mark:q2.mark||c.mark,iv:q2.iv||c.iv,delta:q2.delta,idx:q2.idx});}
+            else c=null;}catch(e){c=Object.assign({},c);}
+        }
+        if(c){optNet.pick[key]={t:now,c:c};md.pick[key]=c;optNet.status="";}
+        else optNet.status="Strong "+(sig.type==="CALL"?"up":"down")+"-trend in "+sig.cur+", but no suitable "+sig.type+" contract right now";
+      }
+    }
+  }
+  return md;
+}
+// ---------- END DERIBIT ----------
 async function tick(){
   var ok=0;
   try{if(Date.now()-lastCandles>10*60e3||!Object.keys(base).length)await loadCandles();ok=await loadTicks();}catch(e){}
   var now=Date.now(),j0=(st.journal||[]).length;
   if(ok>0){lastOk=now;COINS.forEach(function(s){if(base[s]&&live[s]){R[s]=readings(base[s].concat([live[s]]));}});
+    var omd=null;try{omd=await refreshOptions(now);}catch(e){omd=null;}
+    omd=omd||{pick:{},quotes:optNet.quotes,iv:{},settle:optNet.settle};
     // Both accounts are checked on every price update, so the hidden mode keeps trading if it was started.
     ["standard","aggressive"].forEach(function(m){
       var a=accounts[m];
       if(a.running&&!a.blown)stepEngine(a,R,now);
+      if(m==="aggressive")stepOptions(a,R,now,omd,a.running&&!a.blown);
       var e=equityOf(a,pricesOf(R));
       trackEquity(a,e,now);
       var last=a.curve[a.curve.length-1];
@@ -763,6 +996,7 @@ function quotedEquity(){
   if(st.curve&&st.curve.length)return {eq:st.curve[st.curve.length-1][1],live:false};
   var basis=st.cash;
   COINS.forEach(function(s){var q=st.pos[s];if(q)basis+=isShort(q)?-(q.proceeds||q.cost):q.cost;});
+  if(st.opt)basis+=optValueNow(st.opt);
   return {eq:basis,live:false};
 }
 function render(){
@@ -885,9 +1119,10 @@ function render(){
   blockedLines.forEach(function(b){lines.push({t:b.t,kind:"blocked",text:b.sym+"  "+b.why});});
   st.journal.slice(-30).forEach(function(j){
     var kind=(j.text.indexOf("Bought")===0||j.text.indexOf("Shorted")===0)?"buy":((j.text.indexOf("Sold")===0||j.text.indexOf("Covered")===0)?"sell":"blocked");
-    var lt=j.text.indexOf("Shorted")===0?"SHORT":(j.text.indexOf("Covered")===0?"COVER":(j.text.indexOf("Bought LONG")===0?"BUY LONG":(j.text.indexOf("Sold LONG")===0?"SELL LONG":null)));
+    var om=/^(Bought|Sold) (CALL|PUT) /.exec(j.text);
+    var lt=om?((om[1]==="Bought"?"BUY ":"SELL ")+om[2]):j.text.indexOf("Shorted")===0?"SHORT":(j.text.indexOf("Covered")===0?"COVER":(j.text.indexOf("Bought LONG")===0?"BUY LONG":(j.text.indexOf("Sold LONG")===0?"SELL LONG":null)));
     var lk=(lt==="SHORT"||lt==="COVER")?"short":kind;
-    lines.push({t:j.t,kind:lk,label:lt,text:j.text.replace(/^(Bought|Sold|Shorted|Covered) /," ")});
+    lines.push({t:j.t,kind:lk,label:lt,text:j.text.replace(/^(Bought|Sold|Shorted|Covered) (?:(?:CALL|PUT|LONG|SHORT) )?/," ")});
   });
   lines.sort(function(a,b){return b.t-a.t;});
   var shown=lines.slice(0,24);
@@ -928,6 +1163,39 @@ function paintAggressive(eq){
   var blown=!!a.blown;
   panel.classList.toggle("blown",blown);
   $("agg-blown").hidden=!blown;
+  paintOptions(a);
+}
+function paintOptions(a){
+  var tg=$("opt-toggle");if(!tg)return;
+  var on=a.optOn!==false;
+  tg.textContent=on?"ON":"OFF";tg.classList.toggle("on",on);tg.setAttribute("aria-pressed",String(on));
+  tg.setAttribute("aria-label","Options trading "+(on?"on":"off"));
+  var src=$("opt-src");
+  if(src){
+    var live=optNet.ok;
+    src.textContent=live===null?"Prices: checking Deribit…":(live?"Prices: live from Deribit (public data), updated about every 15 seconds while an option is open.":"Prices: ESTIMATED. Deribit could not be reached, so prices come from a Black-Scholes estimate.");
+    src.style.color=live===false?"var(--amb)":"";
+  }
+  var el=$("opt-card"),o=a.opt;
+  if($("opt-gen"))$("opt-gen").hidden=!!o;
+  if(!o){
+    var wt=a.blown?"The account is blown up.":(on?"No option open. It buys a CALL on a strong up-trend or a PUT on a strong down-trend (BTC or ETH, expires in 3–14 days, slightly out of the money). It puts up to "+Math.round(a.risk*100)+"% of the account into one option.":"Options are OFF. Turn the switch on to let the bot buy calls and puts.");
+    el.innerHTML="<div class='opt-idle dim'>"+esc(wt)+"</div>"+(optNet.status&&on?"<div class='opt-idle' style='color:var(--amb)'>"+esc(optNet.status)+"</div>":"");
+    return;
+  }
+  var val=optValueNow(o),pnl=val-o.cost,pct=pnl/o.cost,days=(o.expiry-Date.now())/86400e3,est=(o.src==="estimated");
+  var cls=pnl>=0?"up":"down",unit=o.cur;
+  el.innerHTML="<div class='opt-title'><span class='opt-badge "+(o.type==="CALL"?"call":"put")+"'>"+esc(o.type)+"</span> "+esc(o.cur)+" · strike "+esc(fmtStrike(o.strike))+" · expires "+esc(fmtExp(o.expiry))+
+    " <span class='opt-badge "+(est?"est":"live")+"'>"+(est?"ESTIMATED PRICE":"DERIBIT LIVE")+"</span></div>"+
+    "<div class='opt-grid'>"+
+    "<div><span>Cost (with fee)</span><b>"+esc(money(o.cost))+"</b></div>"+
+    "<div><span>Value now</span><b>"+esc(money(val))+"</b></div>"+
+    "<div><span>Profit / loss</span><b class='"+cls+"'>"+esc(signedMoney(pnl))+" ("+(pct>=0?"+":"")+(pct*100).toFixed(0)+"%)</b></div>"+
+    "<div><span>Time left</span><b>"+(days>=1?days.toFixed(1)+" days":Math.max(0,days*24).toFixed(0)+" hours")+"</b></div>"+
+    "<div><span>Contracts</span><b>"+o.qty.toFixed(4)+" "+unit+"</b></div>"+
+    "<div><span>Delta · IV</span><b>"+(o.delta!=null?o.delta.toFixed(2):"–")+" · "+(o.iv?Math.round(o.iv*100)+"%":"–")+"</b></div>"+
+    "</div>"+
+    "<p class='opt-note'>Most it can lose: "+esc(money(o.cost))+" (what it paid). Sells at +100%, at -50%, if the trend flips, or 1 day before it expires. Fractional contract on purpose: real ones start at 0.1 BTC / 1 ETH.</p>";
 }
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
 function fmtDays(d){
@@ -966,12 +1234,16 @@ function paintScorecard(eq,live){
 function paintHistory(){
   var list=$("history-list");if(!list)return;
   var open=COINS.filter(function(s){return st.pos[s];});
+  if(st.opt)open.push(st.opt.type+" "+st.opt.cur);
   var note=$("open-note");
   if(note)note.textContent=open.length?"Still open: "+open.join(", ")+". A row appears here after the trade closes.":"Closed trades only. Open trades stay on the terminal until they close.";
   var rows=st.trades.slice().reverse();
   if(!rows.length){list.innerHTML="<div class='empty'>No closed trades yet. On the terminal, press START and leave this screen open.</div>";return;}
   list.innerHTML=rows.map(function(t){
     var cls=t.pnl>=0?"up":"down";
+    if(t.kind==="option"){
+      return "<article class='hrow glass'><div class='hrow-top'><b>"+esc(t.sym)+" <span class='sidetag "+(t.type==="PUT"?"short":"long")+"'>"+esc(t.type)+"</span></b><span class='"+cls+"'>"+signedMoney(t.pnl)+"</span></div><div class='dim'>"+esc(tm(t.t1))+" · strike "+esc(fmtStrike(t.strike))+" · exp "+esc(fmtExp(t.expiry))+" · "+(t.qty||0).toFixed(4)+" contracts · in "+esc(money(t.entry))+" · out "+esc(money(t.exit))+" each · "+(t.pct*100).toFixed(2)+"%"+(t.est?" · estimated price":"")+"</div><div>"+esc(t.why||"")+"</div></article>";
+    }
     return "<article class='hrow glass'><div class='hrow-top'><b>"+esc(t.sym)+" <span class='sidetag "+(t.side==="short"?"short":"long")+"'>"+(t.side==="short"?"SHORT":"LONG")+"</span></b><span class='"+cls+"'>"+signedMoney(t.pnl)+"</span></div><div class='dim'>"+esc(tm(t.t1))+" · in "+esc(fp(t.entry))+" · out "+esc(fp(t.exit))+" · "+(t.pct*100).toFixed(2)+"%</div><div>"+esc(t.why||"")+"</div></article>";
   }).join("");
 }
@@ -1093,7 +1365,9 @@ function openReset(){
 function closeReset(){$("modal").hidden=true;}
 function applyReset(){
   var ch=resetChoice(),b=ch.b;
+  var keepOpt=(mode==="aggressive"&&st.optOn===false)?false:true;
   st=accounts[mode]=fresh(b,ch.risk/100,mode);
+  if(mode==="aggressive")st.optOn=keepOpt;
   $("bal").value=b;
   shownEq=b;shownRet=0;tgtEq=b;tgtRet=0;prevPx={};lastTradeN=0;lastJournalN=0;typedFull="";typePos=0;
   parts=[];lastNet=null;hotUntil=0;hotAgent="";blockedNote={};
@@ -1104,6 +1378,7 @@ function applyReset(){
 $("reset").onclick=openReset;
 if($("reset2"))$("reset2").onclick=openReset;
 if($("agg-reset"))$("agg-reset").onclick=function(){if(mode!=="aggressive")switchMode("aggressive");openReset();};
+$("opt-toggle").onclick=function(){var a=accounts.aggressive;a.optOn=a.optOn===false;save();render();};
 $("mode-standard").onclick=function(){switchMode("standard");};
 $("mode-agg").onclick=function(){switchMode("aggressive");};
 $("modal-cancel").onclick=closeReset;
@@ -1129,5 +1404,5 @@ if("serviceWorker" in navigator){
   window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(function(){});});
 }
 })();}
-if(typeof module!=="undefined")module.exports={grossOf:grossOf,isShort:isShort,shortSignal:shortSignal,MODES:MODES,entrySignal:entrySignal,trackEquity:trackEquity,readings:readings,stepEngine:stepEngine,equityOf:equityOf,pricesOf:pricesOf,COINS:COINS,accountStats:accountStats,maxDrawdown:maxDrawdown,FEE:FEE,CAPPCT:CAPPCT,TARGET_R:TARGET_R,SM:SM,VOLCAP:VOLCAP,MAXPOS:MAXPOS,COOLMS:COOLMS};
+if(typeof module!=="undefined")module.exports={OPT:OPT,bsPrice:bsPrice,bsDelta:bsDelta,parseInstrument:parseInstrument,chainFromSummary:chainFromSummary,quoteFromTicker:quoteFromTicker,estimatedChain:estimatedChain,optionSignal:optionSignal,pickOption:pickOption,stepOptions:stepOptions,optUnitFee:optUnitFee,grossOf:grossOf,isShort:isShort,shortSignal:shortSignal,MODES:MODES,entrySignal:entrySignal,trackEquity:trackEquity,readings:readings,stepEngine:stepEngine,equityOf:equityOf,pricesOf:pricesOf,COINS:COINS,accountStats:accountStats,maxDrawdown:maxDrawdown,FEE:FEE,CAPPCT:CAPPCT,TARGET_R:TARGET_R,SM:SM,VOLCAP:VOLCAP,MAXPOS:MAXPOS,COOLMS:COOLMS};
 </script></body></html>

@@ -16,6 +16,8 @@ Open the site in a browser. Use Terminal, Scorecard, History, and Settings along
 
 Reset account asks before it erases the saved paper balance and trade history on that device.
 
+Aggressive mode (fake money, $100 start) can also buy BTC and ETH call and put options, with real prices from Deribit's public data (no keys). It only buys options, so the most it can lose is what it paid. The Options switch is on the terminal in Aggressive mode. If Deribit can't be reached, prices are estimated and labeled that way.
+
 Real money mode is locked. It needs the owner's approval and is not part of this version.
 
 This is not financial advice. Most simple bots lose money.
