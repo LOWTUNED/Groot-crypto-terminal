@@ -370,12 +370,32 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
 .ch-foot{margin:8px 0 0}
 @media(max-width:900px){.ch-grid.n2,.ch-grid.n4{grid-template-columns:1fr}.ch-grid.n2 .cp-main,.ch-grid.n4 .cp-main{height:260px}}
 @media(max-width:720px){.cp-main{height:280px!important}.cp-head input{width:90px}}
+
+.cn-mood{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+.cn-mood b{font-size:14px}
+.cn-sess{font-size:9px;letter-spacing:1px;padding:2px 7px;border-radius:9px;border:1px solid rgba(255,255,255,.18);color:var(--dim)}
+.cn-sess.on{color:#04140a;background:var(--g);border-color:var(--g)}
+.cn-sub{font-size:9px;letter-spacing:1.2px;color:var(--dim);margin:7px 0 3px;text-transform:uppercase}
+.cnrow{display:flex;justify-content:space-between;gap:6px;font-size:11px;padding:2px 0;border-bottom:1px solid rgba(61,255,122,.06)}
+.cnrow .k{color:var(--c)}
+.cntbl{width:100%;border-collapse:collapse;font-size:10px}
+.cntbl th{font-weight:400;color:var(--dim);text-align:right;font-size:9px;padding:1px 3px}
+.cntbl td{text-align:right;padding:2px 3px;border-top:1px solid rgba(61,255,122,.06)}
+.cntbl td:first-child,.cntbl th:first-child{text-align:left;color:var(--c)}
+.cn-news{font-size:10px;margin-top:2px;line-height:1.35}
+
+.snd-btn{font:inherit;font-size:10px;letter-spacing:1px;padding:3px 9px;border-radius:10px;border:1px solid rgba(61,255,122,.45);background:rgba(61,255,122,.08);color:var(--g);cursor:pointer}
+.snd-btn.off{border-color:rgba(255,255,255,.2);background:transparent;color:var(--dim)}
+#win-banner{position:fixed;left:50%;top:18%;transform:translate(-50%,-20px) scale(.8);z-index:9999;padding:14px 30px;border-radius:14px;font-size:30px;font-weight:800;letter-spacing:2px;color:#04140a;background:linear-gradient(180deg,#7dffab,#3dff7a);box-shadow:0 0 40px rgba(61,255,122,.8),0 0 0 2px #b9ffd0;opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.2,1.4,.4,1);text-align:center;white-space:nowrap}
+#win-banner.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#win-banner small{display:block;font-size:11px;letter-spacing:3px;font-weight:600;opacity:.8}
 </style></head><body>
 <div class="shell">
   <div class="titlebar">
     <div class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></div>
     <div class="tb-title">cryptoverse — live</div>
     <div class="pills">
+            <button type="button" class="snd-btn" id="snd-tog" aria-pressed="true" title="Winning-trade sound on/off">&#128276; Sound ON</button><button type="button" class="snd-btn" id="snd-test" title="Play the win sound">Test</button>
             <span class="pill live"><span class="dot" id="livepill"></span>LIVE</span>
     </div>
   </div>
@@ -404,6 +424,7 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
       <section class="glass pnl" data-p="tiles"><h2 class="ph"><span>Market prices</span><i class="chev">&#9662;</i></h2><div class="pb"><div class="tiles" id="tiles"><div class="dim">loading prices...</div></div><div class="dim tiny">Tap a coin to load it into the chart.</div></div></section>
       <section class="glass pnl" data-p="fng"><h2 class="ph"><span>Fear &amp; Greed</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="fng-box" class="dim">loading...</div></div></section>
       <section class="glass pnl" data-p="sm"><h2 class="ph"><span>Smart money lean</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="sm-box" class="dim">waiting for the bot...</div><div class="dim tiny">Top Hyperliquid traders. A mood input only. The bot never copies trades.</div></div></section>
+      <section class="glass pnl" data-p="china"><h2 class="ph"><span>China &amp; Asia</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="cn-box" class="dim">waiting for the bot...</div><div class="dim tiny">Asian stock indexes, yuan, OKX/HTX prices vs Crypto.com, OKX P2P (OTC) premium. A mood input only: it can block or shrink trades, never enlarge them.</div></div></section>
       <section class="glass pnl" data-p="news"><h2 class="ph"><span>News feed</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="news-box" class="newsbox dim">waiting for the bot...</div></div></section>
       <section class="glass pnl" data-p="mkt"><h2 class="ph"><span>Market totals</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="mkt-box" class="dim">loading...</div></div></section>
           <aside class="side glass pnl-agents">
@@ -718,7 +739,7 @@ function render(){
   else $("sesslog").innerHTML=lines.map(function(t){var k=t.side==="BUY"?"buy":"sell";
     return "<div class='row'><span class='ts'>"+ts(t.t*1000)+"</span><span class='tag "+k+"'>"+esc(t.side)+"</span>"+(t.bot&&BN[t.bot]?"<span class='dim'>["+esc(BN[t.bot])+"]</span> ":"")+"<span>"+esc(t.coin)+" "+esc(t.q!=null?t.q:"")+" @ "+fp(t.price)+" ("+money(t.usd)+")"+(t.pnl!=null?" "+signedMoney(t.pnl):"")+(t.why?" · "+esc(t.why):"")+"</span></div>";}).join("");
   $("logcount").textContent=lines.length+" lines";
-  paintAccount();paintHistory();paintBots();paintSide();chartsOverlay();
+  paintAccount();paintHistory();paintBots();paintSide();chartsOverlay();winCheck();
 }
 async function tick(){
   var ok=0;
@@ -1173,7 +1194,25 @@ function paintBars(){
   $("bars-box").innerHTML=BORD.map(function(k){var r=S.bots[k];if(!r)return"";
     return "<div class='brow'><div class='bn'><b>"+BN[k]+"</b><span class='"+(r.total_pnl<0?"down":"up")+"'>"+signedMoney(r.total_pnl)+" total</span></div>"+bar(r.total_pnl,r.total_pnl>=0?"var(--g)":"var(--red)","t")+bar(r.day_pnl,r.day_pnl>=0?"#8dff5a":"#ff9a47","")+"<div class='dim tiny'>today "+signedMoney(r.day_pnl)+" · "+r.n_trades+" closed trades</div></div>";}).join("")+"<div class='dim tiny'>Thick bar = since start. Thin bar = today.</div>";
 }
-function paintSide(){try{paintTiles();paintFng();paintSm();paintNews();paintMkt();paintEquity();paintMeter();paintPos();paintTl();paintCal();paintHealth();paintBars();}catch(e){}}
+function paintChina(){
+  var c=S&&S.mkt&&S.mkt.cn||null,x=X&&X.cn||null;if(!c)return;
+  var pc=function(v,d){return v==null?"—":"<span class='"+(v>=0?"up":"down")+"'>"+(v>=0?"+":"")+Number(v).toFixed(d==null?2:d)+"%</span>";};
+  var nm={HSI:"Hang Seng",SSE:"Shanghai Comp.",CSI300:"CSI 300",HSTECH:"Hang Seng Tech"};
+  var out="<div class='cn-mood'><span>China/Asia mood <b class='"+(c.s>0.1?"up":c.s<-0.1?"down":"")+"'>"+(c.s==null?"—":(c.s>=0?"+":"")+Number(c.s).toFixed(2))+"</b> <span class='dim'>"+(c.s==null?"":c.s>0.1?"positive":c.s<-0.1?"negative":"neutral")+"</span></span><span class='cn-sess"+(c.a?" on":"")+"'>"+(c.a?"ASIAN SESSION OPEN":"ASIAN SESSION CLOSED")+"</span></div>";
+  if(c.i){out+="<div class='cn-sub'>Stock indexes</div>";for(var k in c.i)out+="<div class='cnrow'><span class='k'>"+(nm[k]||k)+"</span><span>"+Number(c.i[k][0]).toLocaleString("en-US",{maximumFractionDigits:2})+" "+pc(c.i[k][1])+"</span></div>";}
+  if(c.f){out+="<div class='cn-sub'>Yuan (higher = weaker yuan)</div>";for(var f in c.f)out+="<div class='cnrow'><span class='k'>USD/"+f.toUpperCase()+(f==="cnh"?" offshore":" onshore")+"</span><span>"+Number(c.f[f][0]).toFixed(4)+" "+(c.f[f][1]==null?"":"<span class='"+(c.f[f][1]>0?"down":"up")+"'>"+(c.f[f][1]>=0?"+":"")+Number(c.f[f][1]).toFixed(2)+"%</span>")+"</span></div>";}
+  out+="<div class='cn-sub'>Asian exchanges vs Crypto.com</div><table class='cntbl'><tr><th>coin</th><th>OKX</th><th>HTX</th></tr>";
+  var any=false;COINS.forEach(function(cn){var q=c.p&&c.p[cn];if(!q)return;any=true;
+    out+="<tr><td>"+cn+"</td><td>"+pc(q[0],3)+"</td><td>"+pc(q[1],3)+"</td></tr>";});
+  if(!any)out+="<tr><td>average</td><td>"+pc(c.o,3)+"</td><td>"+pc(c.h,3)+"</td></tr>";
+  out+="</table>";
+  if(c.t)out+="<div class='cn-sub'>OKX P2P (OTC) USDT</div><div class='cnrow'><span class='k'>"+Number(c.t[0]).toFixed(3)+" CNY</span><span>premium "+pc(c.t[1])+"</span></div>";
+  var nw=x&&x.news&&x.news.length?x.news:(c.n?[c.n]:[]);
+  if(nw.length){out+="<div class='cn-sub'>China / Hong Kong crypto news</div>";nw.slice(0,3).forEach(function(n){
+    out+="<div class='cn-news'>"+(n[2]&&n[2].length?n[2].map(function(t){return "<span class='tag'>"+t+"</span> ";}).join(""):"")+String(n[0]).replace(/[<>&]/g,"")+"</div>";});}
+  var e=$("cn-box");e.className="";if(e.getAttribute("data-h")!==out){e.innerHTML=out;e.setAttribute("data-h",out);}
+}
+function paintSide(){try{paintTiles();paintFng();paintSm();paintChina();paintNews();paintMkt();paintEquity();paintMeter();paintPos();paintTl();paintCal();paintHealth();paintBars();}catch(e){}}
 /* ---- live candlestick charts (TradingView Lightweight Charts, self-hosted) ---- */
 var TFS=["1m","5m","15m","1h","4h","1d","1w"],TFMAP={"1m":"1m","5m":"5m","15m":"15m","1h":"1h","4h":"4h","1d":"1D","1w":"7D"};
 var CH_KEY="cv-charts-v1",chs=null;
@@ -1273,4 +1312,46 @@ try{["groot_crypto_paper_v1","groot_crypto_paper_aggressive_v1","groot_crypto_mo
 function startup(){buildTicker();render();tick();setInterval(tick,15000);liveRefresh();startLoop();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startup);else startup();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(function(){});});}
-</script></body></html>
+/* ---- winning-trade sound: bell + trading-floor cheer ---- */
+var WIN_KEY="cv-win-seen-v1",SND_KEY="cv-sound-v1",winSeen=null,winAudio=null,winUnlocked=false,sndOn=true,winBannerTimer=null;
+try{sndOn=localStorage.getItem(SND_KEY)!=="off";}catch(e){}
+try{var ws0=JSON.parse(localStorage.getItem(WIN_KEY)||"null");if(Array.isArray(ws0))winSeen=ws0;}catch(e){}
+function winId(t){return [t.bot||"",t.coin||"",t.t||0,t.side||"",t.pnl==null?"":t.pnl].join("|");}
+function winUnlock(){
+  try{
+    if(!winAudio){winAudio=new Audio("win.mp3");winAudio.preload="auto";}
+    if(!winUnlocked){var a=winAudio;a.muted=true;var pr=a.play();if(pr&&pr.then)pr.then(function(){a.pause();a.currentTime=0;a.muted=false;winUnlocked=true;}).catch(function(){a.muted=false;});else{a.pause();a.muted=false;winUnlocked=true;}}
+  }catch(e){}
+}
+function winPlay(){
+  if(!sndOn)return;
+  try{if(!winAudio){winAudio=new Audio("win.mp3");winAudio.preload="auto";}winAudio.muted=false;winAudio.currentTime=0;var pr=winAudio.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}
+}
+function winBanner(pnl,label){
+  var b=$("win-banner");if(!b)return;
+  b.innerHTML="WIN +$"+Math.abs(pnl).toFixed(2)+(label?"<small>"+label+"</small>":"");
+  b.classList.add("show");clearTimeout(winBannerTimer);winBannerTimer=setTimeout(function(){b.classList.remove("show");},4500);
+}
+function winCheck(){
+  if(!S||!Array.isArray(S.trades))return;
+  var wins=S.trades.filter(function(t){return t.side==="SELL"&&t.pnl!=null&&t.pnl>0;});
+  var ids=wins.map(winId);
+  if(winSeen===null){winSeen=ids.slice(-200);try{localStorage.setItem(WIN_KEY,JSON.stringify(winSeen));}catch(e){}return;}   // first load: remember old trades, don't play
+  var fresh=wins.filter(function(t){return winSeen.indexOf(winId(t))<0;});
+  if(!fresh.length)return;
+  fresh.forEach(function(t){winSeen.push(winId(t));});
+  winSeen=winSeen.slice(-200);try{localStorage.setItem(WIN_KEY,JSON.stringify(winSeen));}catch(e){}
+  var tot=fresh.reduce(function(a,t){return a+t.pnl;},0),last=fresh[fresh.length-1];
+  var lab=(last.coin||"")+(last.bot?" · "+({trend:"Trend",scalper:"Scalper",news:"News & Mood",smart:"Smart Money"}[last.bot]||last.bot):"")+(fresh.length>1?" · "+fresh.length+" winning trades":"");
+  winPlay();winBanner(tot,lab);
+}
+function sndPaint(){var b=$("snd-tog");if(!b)return;b.innerHTML=(sndOn?"&#128276; Sound ON":"&#128277; Sound OFF");b.classList.toggle("off",!sndOn);b.setAttribute("aria-pressed",sndOn?"true":"false");}
+(function(){
+  var tg=$("snd-tog"),tb=$("snd-test");
+  if(tg)tg.addEventListener("click",function(){winUnlock();sndOn=!sndOn;try{localStorage.setItem(SND_KEY,sndOn?"on":"off");}catch(e){}sndPaint();});
+  if(tb)tb.addEventListener("click",function(){winUnlock();var was=sndOn;sndOn=true;winPlay();sndOn=was;winBanner(12.34,"test");});
+  document.addEventListener("pointerdown",winUnlock,{once:true,passive:true});
+  sndPaint();
+})();
+</script><div id="win-banner" role="status" aria-live="polite"></div>
+</body></html>
