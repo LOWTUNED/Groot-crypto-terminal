@@ -482,7 +482,7 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
     <div class="panel">
       <section class="glass settings-block">
         <h2>Real money mode (locked)</h2>
-        <p>This app only paper trades. It cannot place real orders. It does not ask for an exchange key, a wallet, or a password.</p>
+        <p>These modes only paper trade. This app never holds an exchange key, a wallet, or a password. Real trading is done by a separate live bot; see the Live tab.</p>
         <label class="lockrow"><input type="checkbox" disabled aria-disabled="true"> <span>Real money mode (locked)</span></label>
         <p class="dim">Turning on real money needs the owner's approval. It is not available in this version.</p>
       </section>
@@ -495,10 +495,35 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
     </div>
   </div>
 
+  <div id="view-live" class="view">
+    <div class="panel">
+      <h2>Live account (Crypto.com)</h2>
+      <section class="glass settings-block" id="lv-linkbox">
+        <p>Enter your link code to see your real Crypto.com account here. The code comes from the live bot. It only lets this screen read the bot's status. It can't trade or move money.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lv-code" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1;min-width:200px;text-transform:uppercase"><button type="button" class="primary" id="lv-save">Link</button></div>
+        <p class="dim" id="lv-msg"></p>
+      </section>
+      <div id="lv-body" hidden>
+        <div class="cards">
+          <div class="card glass"><div class="k">Bot</div><div class="v" id="lv-bot">—</div></div>
+          <div class="card glass"><div class="k">Live trading</div><div class="v" id="lv-trading">—</div></div>
+          <div class="card glass"><div class="k">Dollar cap</div><div class="v" id="lv-cap">—</div></div>
+          <div class="card glass"><div class="k">Today P&amp;L</div><div class="v" id="lv-day">—</div></div>
+        </div>
+        <section class="glass settings-block" style="margin-top:8px"><h2>Status</h2><p id="lv-why"></p><p class="dim" id="lv-err"></p><p class="dim" id="lv-age"></p></section>
+        <section class="glass settings-block"><h2>Balance</h2><p id="lv-bal">—</p><div id="lv-hold" class="dim"></div></section>
+        <section class="glass settings-block"><h2>Open positions</h2><div id="lv-pos" class="dim">None</div></section>
+        <section class="glass settings-block"><h2>Recent live trades</h2><div id="lv-trades" class="dim">None yet</div></section>
+        <section class="glass settings-block"><p class="dim">Spot only. The bot never withdraws and never uses margin or leverage. Every trade has a stop-loss, and the bot stops for the day after the daily loss limit. Live trading stays off until it is switched on with a dollar cap.</p><button type="button" id="lv-unlink">Unlink this device</button></section>
+      </div>
+    </div>
+  </div>
+
   <nav class="nav" aria-label="Sections">
     <button type="button" data-view="terminal" class="on">Terminal</button>
     <button type="button" data-view="scorecard">Scorecard</button>
     <button type="button" data-view="history">History</button>
+    <button type="button" data-view="live">Live</button>
     <button type="button" data-view="settings">Settings</button>
   </nav>
 </div>
@@ -1793,13 +1818,70 @@ $("modal-ok").onclick=applyReset;
 $("modal").addEventListener("click",function(e){if(e.target===$("modal"))closeReset();});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("modal").hidden)closeReset();});
 function showView(name){
-  ["terminal","scorecard","history","settings"].forEach(function(v){
+  ["terminal","scorecard","history","live","settings"].forEach(function(v){
     var pane=$("view-"+v);if(pane)pane.classList.toggle("on",v===name);
     var b=document.querySelector('.nav button[data-view="'+v+'"]');if(b)b.classList.toggle("on",v===name);
   });
   if(name==="terminal"){lastNet=null;drawSpark(sparkSym);}
+  if(name==="live")liveRefresh();
 }
 document.querySelectorAll(".nav button").forEach(function(btn){btn.onclick=function(){showView(btn.getAttribute("data-view"));};});
+// ---------- LIVE VIEW: reads the live bot's ENCRYPTED status (no keys in this page) ----------
+var LV_KEY="groot-live-code",lvTimer=0,lvEnc=new TextEncoder();
+function lvNorm(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
+async function lvHmac(keyBytes,msg){var k=await crypto.subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]);return new Uint8Array(await crypto.subtle.sign("HMAC",k,msg));}
+function lvHex(b){return Array.prototype.map.call(b,function(x){return ("0"+x.toString(16)).slice(-2);}).join("");}
+function lvCat(a,b){var o=new Uint8Array(a.length+b.length);o.set(a);o.set(b,a.length);return o;}
+async function lvIds(code){var c=lvEnc.encode(lvNorm(code));return {topic:"groot-"+lvHex(await lvHmac(c,lvEnc.encode("topic"))).slice(0,24),ek:await lvHmac(c,lvEnc.encode("enc")),mk:await lvHmac(c,lvEnc.encode("mac"))};}
+async function lvDecrypt(ids,msg){
+  if(!/^g1\./.test(msg))throw new Error("format");
+  var raw=Uint8Array.from(atob(msg.slice(3)),function(ch){return ch.charCodeAt(0);});
+  var iv=raw.slice(0,16),ct=raw.slice(16,raw.length-32),tag=raw.slice(raw.length-32);
+  if(lvHex(await lvHmac(ids.mk,lvCat(iv,ct)))!==lvHex(tag))throw new Error("code");
+  var out=new Uint8Array(ct.length);
+  for(var i=0,blk=0;i<ct.length;blk++){var ctr=new Uint8Array(4);new DataView(ctr.buffer).setUint32(0,blk);var ks=await lvHmac(ids.ek,lvCat(iv,ctr));for(var j=0;j<32&&i<ct.length;j++,i++)out[i]=ct[i]^ks[j];}
+  return JSON.parse(new TextDecoder().decode(out));
+}
+function lvSet(id,t,cls){var e=$(id);if(!e)return;e.textContent=t;e.className="v"+(cls?" "+cls:"");}
+function lvAgo(sec){return sec<90?Math.round(sec)+"s ago":sec<5400?Math.round(sec/60)+" min ago":Math.round(sec/3600)+" h ago";}
+function lvPaint(s){
+  $("lv-body").hidden=false;
+  var age=Date.now()/1000-s.ts,stale=s.bot==="running"&&age>1500,on=s.bot==="running"&&!stale;
+  lvSet("lv-bot",on?"ON":(stale?"NO SIGNAL":"OFF"),on?"":"down");
+  lvSet("lv-trading",s.trading?"ON":"OFF",s.trading?"":"down");
+  lvSet("lv-cap",s.cap?money(s.cap):"Not set",s.cap?"":"down");
+  lvSet("lv-day",signedMoney(s.day_pnl||0),(s.day_pnl||0)<0?"down":"");
+  $("lv-why").textContent=s.why+(s.halted?" · Daily loss stop hit, no new trades until tomorrow":"")+(s.daily_stop?" · Daily loss limit "+money(s.daily_stop):"")+" · Stop-loss max "+s.stop_pct+"%";
+  $("lv-err").textContent=s.api_err?("Crypto.com: "+(s.api_err.hint||s.api_err.message||"error")+" (code "+s.api_err.code+")"):"Crypto.com connection OK";
+  $("lv-age").textContent="Updated "+lvAgo(age);
+  if(s.bal){$("lv-bal").textContent="Total "+money(s.bal.total)+" · Cash free "+money(s.bal.usd_free);
+    $("lv-hold").innerHTML=(s.bal.hold||[]).map(function(h){return esc(h.c)+": "+esc(h.q)+" ("+money(h.usd)+")";}).join("<br>")||"No coins held";}
+  else{$("lv-bal").textContent="Not available yet";$("lv-hold").textContent="";}
+  $("lv-pos").innerHTML=(s.pos||[]).length?s.pos.map(function(p){var pl=p.px?(p.px-p.entry)*p.q:0;return esc(p.c)+" "+esc(p.q)+" @ "+fp(p.entry)+" · stop "+fp(p.stop)+" · target "+fp(p.target)+(p.px?" · now "+fp(p.px)+" ("+signedMoney(pl)+")":"");}).join("<br>"):"None";
+  $("lv-trades").innerHTML=(s.trades||[]).length?s.trades.slice().reverse().map(function(t){return tm(t.t*1000)+" · "+esc(t.side)+" "+esc(t.coin)+" "+fp(t.price)+" ("+money(t.usd)+")"+(t.pnl!=null?" "+signedMoney(t.pnl):"")+" · "+esc(t.why);}).join("<br>"):"None yet";
+}
+async function liveRefresh(){
+  clearTimeout(lvTimer);
+  var code=localStorage.getItem(LV_KEY);
+  $("lv-linkbox").hidden=!!code;
+  if(!code){$("lv-body").hidden=true;return;}
+  try{
+    var ids=await lvIds(code);
+    var r=await fetch("https://ntfy.sh/"+ids.topic+"/json?poll=1&since=12h",{cache:"no-store"});
+    if(!r.ok)throw new Error("net");
+    var lines=(await r.text()).trim().split("\n").filter(Boolean),last=null;
+    for(var i=lines.length-1;i>=0;i--){var m=JSON.parse(lines[i]);if(m.event==="message"&&m.message){last=m.message;break;}}
+    if(!last){$("lv-body").hidden=false;lvSet("lv-bot","NO SIGNAL","down");$("lv-why").textContent="No status from the bot in the last 12 hours. Check the link code or ask Grok Bot to start the bot.";}
+    else lvPaint(await lvDecrypt(ids,last));
+  }catch(e){
+    if(e.message==="code"){localStorage.removeItem(LV_KEY);$("lv-linkbox").hidden=false;$("lv-body").hidden=true;$("lv-msg").textContent="That link code didn't match. Check it and try again.";return;}
+    $("lv-body").hidden=false;$("lv-err").textContent="Can't reach the status right now. Will retry.";
+  }
+  if($("view-live").classList.contains("on"))lvTimer=setTimeout(liveRefresh,30000);
+}
+$("lv-save").onclick=function(){var c=lvNorm($("lv-code").value);if(c.length<20){$("lv-msg").textContent="The code has 20 letters and numbers.";return;}localStorage.setItem(LV_KEY,c);$("lv-msg").textContent="";liveRefresh();};
+$("lv-unlink").onclick=function(){localStorage.removeItem(LV_KEY);$("lv-code").value="";liveRefresh();};
+
 $("risk").onchange=function(){st.risk=parseInt($("risk").value,10)/100;save();render();};
 window.addEventListener("resize",function(){lastNet=null;drawSpark(sparkSym);});
 document.addEventListener("visibilitychange",function(){if(document.hidden)stopLoop();else startLoop();});

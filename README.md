@@ -20,6 +20,6 @@ Aggressive mode (fake money, $100 start) can also buy BTC and ETH call and put o
 
 Aggressive mode (fake money) also has a Scalp switch (default ON): fast long and short trades on 1-minute Coinbase charts, held 30 minutes at most, with targets of 0.6–1.5%. It watches the top coins on Coinbase by 24-hour volume plus every meme coin with enough trading (stablecoins and wrapped coins left out) and refreshes that list every 30 minutes. It skips a trade unless the target is well above the 0.1% fee on each side plus an estimated slippage. Up to 3 scalps at once, meme coins at half size, no leverage. It only trades while the app is open and on screen.
 
-Real money mode is locked. It needs the owner's approval and is not part of this version.
+Paper modes never trade real money. The Live tab shows the real Crypto.com account by reading an encrypted status from the separate live bot, which keeps the exchange keys on its own computer, trades spot only, and never withdraws. This page never holds exchange keys.
 
 This is not financial advice. Most simple bots lose money.
