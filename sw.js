@@ -1,8 +1,9 @@
 "use strict";
-var CACHE = "groot-shell-v9";
+var CACHE = "groot-shell-v11";
 var SHELL = [
   "./index.html",
   "./manifest.webmanifest",
+  "./lightweight-charts.standalone.production.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png"
