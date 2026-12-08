@@ -254,6 +254,23 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
 .opt-head .agg-title{color:var(--c)}
 .opt-toggle{min-height:44px;min-width:92px;font-weight:700;letter-spacing:1px;border-radius:99px;border-color:var(--dim);color:var(--dim)}
 .opt-toggle.on{background:var(--c);border-color:var(--c);color:#021016;box-shadow:0 0 12px rgba(61,232,255,.4)}
+/* scalp box */
+.scalp-box{border-color:rgba(255,107,214,.4)}
+.scalp-box .opt-head .agg-title{color:#ff6bd6}
+.scalp-box .opt-toggle.on{background:#ff6bd6;border-color:#ff6bd6;color:#1a0214;box-shadow:0 0 12px rgba(255,107,214,.45)}
+.scalp-watch{margin-top:8px;font-size:13px}
+.scalp-memetag{color:#ff6bd6;font-weight:700}
+.scalp-det{margin-top:6px}
+.scalp-det summary{font-size:12px;color:var(--dim);cursor:pointer;min-height:32px;display:flex;align-items:center}
+#scalp-chips{display:flex;flex-wrap:wrap;gap:4px;padding-bottom:4px}
+#scalp-chips .opt-note{flex-basis:100%}
+.scalp-chip{font-size:10px;letter-spacing:.6px;padding:2px 6px;border-radius:4px;border:1px solid rgba(61,232,255,.3);color:var(--c)}
+.scalp-chip.meme{border-color:rgba(255,107,214,.6);color:#ff6bd6;background:rgba(255,107,214,.08)}
+.scalp-pos{margin-top:8px;padding-top:6px;border-top:1px dashed rgba(255,107,214,.3)}
+.scalp-pos .opt-grid b{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.opt-badge.meme{background:rgba(255,107,214,.15);color:#ff6bd6;border:1px solid rgba(255,107,214,.5)}
+.scalp-stats{color:var(--ink);font-size:11.5px}
+.tag.scalp,.tag{white-space:nowrap}
 .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .opt-grid div{padding:5px 8px;border:1px solid rgba(61,232,255,.2);border-radius:8px;background:rgba(0,0,0,.25);min-width:0}
 .opt-grid span{display:block;font-size:9px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase}
@@ -319,6 +336,15 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
       <div id="opt-card"></div>
       <p class="opt-note" id="opt-src">Prices: checking Deribit…</p>
       <p class="opt-note" id="opt-gen">Only buys calls and puts on BTC and ETH, so the most it can lose is what it paid. Fractional contracts are allowed here because the account is tiny (real Deribit contracts start at 0.1 BTC or 1 ETH).</p>
+    </div>
+    <div class="opt-box scalp-box" id="scalp-box">
+      <div class="opt-head"><div class="agg-title">Scalp · fast trades</div><button type="button" class="opt-toggle on" id="scalp-toggle" aria-pressed="true">ON</button></div>
+      <div class="scalp-watch" id="scalp-watch">Loading the coin list from Coinbase…</div>
+      <details class="scalp-det"><summary>Show the coins</summary><div id="scalp-chips"></div></details>
+      <div id="scalp-open"></div>
+      <p class="opt-note scalp-stats" id="scalp-stats"></p>
+      <p class="opt-note" id="scalp-status"></p>
+      <p class="opt-note">Long and short, 1-minute charts, 0.6–1.5% targets, closed after 30 minutes at the latest. Fake money, no leverage: each scalp uses about a third of the account (meme coins half of that), so one bad scalp costs well under 1%.</p>
     </div>
     <p class="agg-note">High risk test with fake money. Most accounts like this lose most of their money.</p>
     <div class="agg-blown" id="agg-blown" hidden>
@@ -434,6 +460,8 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
           <li>A coin moving more than 3% in an hour is skipped. After a sale, that coin waits 6 hours.</li>
           <li>OPTIONS (switch on the terminal, default ON): on a strong up-trend in BTC or ETH it buys a CALL, on a strong down-trend a PUT. The option expires in 3–14 days and is slightly out of the money. It only buys, never sells options, so the most it can lose is what it paid. Up to your risk % of the account goes into one option, and only 1 option is open at a time. While Options are ON, the bot keeps about that much of the account free for an option, so one coin can use a bit less than 100%.</li>
           <li>The option is sold at +100% of what was paid, at -50%, when the trend flips, or 1 day before it expires. Prices come from Deribit's public data (bought at the ask, sold at the bid). If Deribit can't be reached, prices are estimated and labeled that way. Fee about 0.03% of the coin's price per contract. Fractional contracts allowed.</li>
+          <li>SCALP (switch on the terminal, default ON): fast trades on 1-minute charts, long and short, in up to 3 coins at a time. It enters on a quick average cross (9 vs 21) or a break of the 15-minute high or low, with RSI(7) agreeing and a jump in volume. Target is 0.6–1.5% (set from how much the coin is moving), stop is a bit over half of that, and it closes after 30 minutes at the latest.</li>
+          <li>Scalp coins: the top coins on Coinbase by 24h volume (at least $1M and 2% daily range, stablecoins and wrapped coins left out) plus every meme coin with enough trading. The list refreshes every 30 minutes. A scalp is skipped unless its target is at least 3 times the round-trip fees (0.2%) and 1.5 times fees plus slippage. Slippage is assumed 0.05–0.2% per side, more for thin and meme coins. Meme coins use half the size. Scalps never use leverage, count toward the 100% limit, and the bot keeps about 30% of the account free for them while Scalp is ON.</li>
           <li>If the account drops below $10, it is marked Blown up.</li>
         </ul>
         <p class="dim">Prices and new trades update only while this screen is open. Closing the app pauses the session.</p>
@@ -514,7 +542,7 @@ function recentLow(series,n){var lo=Infinity;for(var j=Math.max(0,series.length-
 function isShort(q){return !!q&&q.side==="short";}
 // what a position is worth to the account right now: longs add their value, shorts subtract the cost to buy back
 function posValue(q,px){return isShort(q)?-q.qty*px:q.qty*px;}
-function grossOf(st){var t=0;COINS.forEach(function(s){var q=st.pos[s];if(q)t+=q.cost;});if(st.opt)t+=Math.max(st.opt.cost||0,optValueNow(st.opt));return t;}
+function grossOf(st){var t=0;COINS.forEach(function(s){var q=st.pos[s];if(q)t+=q.cost;});if(st.opt)t+=Math.max(st.opt.cost||0,optValueNow(st.opt));t+=scalpOpenGross(st);return t;}
 // aggressive only: trend down, and RSI 25-55 or a breakdown below the 24h low
 function shortSignal(st,r){
   if(!st||st.mode!=="aggressive")return null;
@@ -529,7 +557,7 @@ function entrySignal(st,r){
   if(c.breakout&&isFinite(r.hi24)&&r.px>r.hi24)return "breakout";
   return null;
 }
-function equityOf(st,prices){var t=st.cash;COINS.forEach(function(s){var q=st.pos[s];if(q&&prices[s])t+=posValue(q,prices[s]);});if(st.opt)t+=optValueNow(st.opt);return t;}
+function equityOf(st,prices){var t=st.cash;COINS.forEach(function(s){var q=st.pos[s];if(q&&prices[s])t+=posValue(q,prices[s]);});if(st.opt)t+=optValueNow(st.opt);Object.keys(st.scalps||{}).forEach(function(k){var p=st.scalps[k];t+=isFinite(p.val)?p.val:(p.side==="short"?-p.cost:p.cost);});return t;}
 function optReserve(st,eq){return (st.mode==="aggressive"&&st.optOn!==false&&!st.opt&&!st.blown)?eq*(st.risk+0.02):0;}
 function optValueNow(o){return o?(isFinite(o.val)?o.val:o.cost):0;}
 function stepEngine(st,R,now){
@@ -556,7 +584,7 @@ function stepEngine(st,R,now){
       var eq=equityOf(st,prices),sd=c.sm*r.a;
       // aggressive: longs + shorts together can never be more than 100% of equity (no leverage)
       // while Options are ON and none is open, a slice of the account is kept free so an option can be bought
-      var reserve=optReserve(st,eq);
+      var reserve=optReserve(st,eq)+scalpReserve(st,eq);
       var room=agg?Math.max(0,eq*c.cap-grossOf(st)-reserve):Infinity;
       var notional=Math.min(eq*st.risk/(sd/px),eq*c.cap,(st.cash-reserve)/(1+FEE),room);
       if(notional>=10){var qty=notional/(px*(1+FEE)),cost=qty*px*(1+FEE);st.cash-=cost;
@@ -566,7 +594,7 @@ function stepEngine(st,R,now){
         st.journal.push({t:now,text:"Bought "+(agg?"LONG ":"")+s+" at "+fp(px)+" ("+money(cost)+"), risking about "+money(qty*sd)});}}
     else if(agg&&!st.blown&&shortSignal(st,r)&&Object.keys(st.pos).length<c.maxpos&&(st.cool[s]||0)<=now){
       var seq=equityOf(st,prices),ssd=c.sm*r.a;
-      var sroom=Math.max(0,seq*c.cap-grossOf(st)-optReserve(st,seq));
+      var sroom=Math.max(0,seq*c.cap-grossOf(st)-optReserve(st,seq)-scalpReserve(st,seq));
       var snotional=Math.min(seq*st.risk/(ssd/px),seq*c.cap,sroom);
       if(snotional>=10){var sqty=snotional/(px*(1+FEE)),proceeds=sqty*px*(1-FEE);st.cash+=proceeds;
         var ssig=shortSignal(st,r);
@@ -577,7 +605,7 @@ function stepEngine(st,R,now){
   trackEquity(st,equityOf(st,prices),now);
 }
 function pricesOf(R){var o={};COINS.forEach(function(s){if(R[s])o[s]=R[s].px;});return o;}
-function fp(x){return x>=100?"$"+x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):x>=1?"$"+x.toFixed(4):"$"+x.toFixed(5);}
+function fp(x){if(x>0&&x<0.01)return "$"+x.toFixed(Math.min(10,2-Math.floor(Math.log10(x))));return x>=100?"$"+x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):x>=1?"$"+x.toFixed(4):"$"+x.toFixed(5);}
 function money(x){return (x<0?"-":"")+"$"+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function sg(x){return (x>=0?"+":"-")+"$"+Math.abs(x).toFixed(2);}
 function signedMoney(x){return (x>=0?"+":"-")+"$"+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
@@ -744,13 +772,198 @@ function stepOptions(st,R,now,md,running){
   trackEquity(st,equityOf(st,prices),now);
 }
 // ---------- END OPTIONS ----------
+// ---------- SCALP ----------
+// Fast fake-money scalps for the Aggressive account only. 1-minute candles, tight targets, 30-minute limit.
+var SCALP={maxPos:3,maxHoldMs:30*60e3,tpMin:0.006,tpMax:0.015,atrK:8,stopFrac:0.55,feeMult:3,costMult:1.5,volSpike:1.4,posCap:1/3,memeSize:0.5,reserve:0.30,minNotional:5,
+  staleMs:90e3,quoteMs:20e3,coolMs:5*60e3,stopCoolMs:15*60e3,beFrac:0.5,minBars:40,maxSpread:0.004,minVol:1e6,memeMinVol:5e4,topN:25,minRange:0.02,
+  stable:["USDT","USDC","DAI","PYUSD","EURC","GUSD","PAX","USDS","FDUSD","TUSD","UST","BUSD","LUSD","RLUSD","USDE","USD1","USDG","PAXG","XAUT","AUSD","FRAX"],
+  wrapped:["WBTC","WETH","CBETH","CBBTC","CBXRP","CBDOGE","CBADA","CBLTC","LSETH","WSTETH","STETH","RETH","MSOL","JITOSOL","WAXL","WCFG","WEETH","TBTC","SOLVBTC","WSOL"],
+  memes:["DOGE","SHIB","PEPE","BONK","WIF","FLOKI","MOG","POPCAT","TURBO","PNUT","FARTCOIN","TRUMP","MOODENG","SPX","PENGU","DEGEN","TOSHI","GIGA","USELESS","DOGINME","TROLL","BASECAT","DOOD","KEYCAT","MEW","BRETT","NEIRO","CHILLGUY","MEME","WEN","BABYDOGE","BOBBOB","MOTHER","MICHI","SLERF","BOME","PONKE","RETARDIO"]};
+function scalpIsMeme(b){return SCALP.memes.indexOf(String(b).toUpperCase())>=0;}
+function scalpIsExcluded(b){b=String(b).toUpperCase();return SCALP.stable.indexOf(b)>=0||SCALP.wrapped.indexOf(b)>=0;}
+// expected slippage per side (fraction of price): less for busy coins, more for thin ones, a little extra for meme coins
+function slipFor(vol24,meme){
+  var s=vol24>=20e6?0.0005:(vol24>=5e6?0.0007:(vol24>=1e6?0.001:0.002));
+  return s+(meme?0.0005:0);
+}
+function ema(a,n){var o=[],k=2/(n+1),p=NaN;for(var i=0;i<a.length;i++){p=(i===0||!isFinite(p))?a[i]:a[i]*k+p*(1-k);o.push(p);}return o;}
+// one bar per minute from the first candle to the current minute; a minute with no trades repeats the last close
+function fillBars(c,nowMs){
+  if(!c||!c.length)return [];
+  var cur=Math.floor(nowMs/60000)*60,out=[],j=0,prev=null,t=Math.max(c[0][0],cur-119*60);
+  while(j<c.length&&c[j][0]<t)j++;
+  if(j>0)prev=c[j-1][4];
+  for(;t<=cur;t+=60){
+    if(j<c.length&&c[j][0]===t){out.push(c[j]);prev=c[j][4];j++;}
+    else if(prev!==null)out.push([t,prev,prev,prev,prev,0]);
+    else if(j<c.length&&c[j][0]>t)continue;
+  }
+  return out;
+}
+// Looks at the last minutes of one coin and says whether there is a fast long or short setup.
+// coin: {px,bid,ask,qt,t,candles,vol24,meme}. Returns {side,...} or {none:true,why}.
+function scalpSignal(coin,now){
+  var bars=fillBars(coin.candles,now);
+  var cur=Math.floor(now/60000)*60,done=bars.filter(function(b){return b[0]<cur;});
+  if(done.length<SCALP.minBars)return {none:true,why:"loading candles"};
+  var px=coin.px;if(!(px>0))return {none:true,why:"no price"};
+  var cl=done.map(function(b){return b[4];}).concat([px]),n=cl.length,i=n-1;
+  var e9=ema(cl,9),e21=ema(cl,21),rs=rsiCalc(cl,7)[i];
+  var last14=done.slice(-14),atr=0;last14.forEach(function(b){atr+=b[2]-b[1];});atr/=last14.length;
+  var atrPct=atr/px;
+  var v3=0,v20=0,k;for(k=done.length-3;k<done.length;k++)v3+=done[k][5];v3/=3;
+  for(k=done.length-23;k<done.length-3;k++)v20+=done[k][5];v20/=20;
+  var vr=v20>0?v3/v20:0;
+  var hi=-Infinity,lo=Infinity;done.slice(-15).forEach(function(b){if(b[2]>hi)hi=b[2];if(b[1]<lo)lo=b[1];});
+  var pv=0,vv=0;done.slice(-60).forEach(function(b){var tp=(b[1]+b[2]+b[4])/3;pv+=tp*b[5];vv+=b[5];});
+  var vwap=vv>0?pv/vv:px;
+  var up=false,dn=false;
+  for(k=Math.max(1,i-3);k<=i;k++){if(e9[k-1]<=e21[k-1]&&e9[k]>e21[k])up=true;if(e9[k-1]>=e21[k-1]&&e9[k]<e21[k])dn=true;}
+  var base={atrPct:atrPct,vr:vr,rsi:rs,vwap:vwap,gap:100*(e9[i]/e21[i]-1)};
+  var longOk=e9[i]>e21[i]&&px>vwap&&rs>=52&&rs<=96&&(up||px>hi)&&vr>=SCALP.volSpike;
+  var shortOk=e9[i]<e21[i]&&px<vwap&&rs<=48&&rs>=4&&(dn||px<lo)&&vr>=SCALP.volSpike;
+  if(!longOk&&!shortOk)return Object.assign({none:true,why:"no setup"},base);
+  var side=longOk?"long":"short",brk=side==="long"?px>hi:px<lo,cross=side==="long"?up:dn;
+  var score=Math.min(vr,5)+(brk?1:0)+(cross?1:0)+atrPct*100;
+  var why="1-min "+(side==="long"?"up":"down")+"-move: fast avg "+(base.gap>=0?"+":"")+base.gap.toFixed(2)+"% vs slow, RSI(7) "+rs.toFixed(0)+", volume "+vr.toFixed(1)+"x"+(brk?", broke the 15-min "+(side==="long"?"high":"low"):"")+(cross?", fresh average cross":"");
+  return Object.assign({side:side,score:score,why:why,brk:brk,cross:cross},base);
+}
+// Targets and the fee rules. Returns {ok,target,stop,...} or {ok:false,why}.
+function scalpPlan(sig,coin){
+  var meme=!!coin.meme,slip=slipFor(coin.vol24||0,meme);
+  var bid=coin.bid>0?coin.bid:coin.px,ask=coin.ask>0?coin.ask:coin.px;
+  var spread=Math.max(0,(ask-bid)/coin.px);
+  if(coin.bid>0&&coin.ask>0&&spread>SCALP.maxSpread)return {ok:false,why:"spread too wide ("+(spread*100).toFixed(2)+"%)"};
+  var raw=SCALP.atrK*sig.atrPct;
+  if(raw<SCALP.tpMin)return {ok:false,why:"moves too small for a "+(SCALP.tpMin*100).toFixed(1)+"% target"};
+  var target=Math.min(raw,SCALP.tpMax),cost=2*FEE+2*slip+spread,need=Math.max(SCALP.feeMult*2*FEE,SCALP.costMult*cost);
+  if(target<need)return {ok:false,why:"target "+(target*100).toFixed(2)+"% too small for fees+slippage (needs "+(need*100).toFixed(2)+"%)"};
+  return {ok:true,target:target,stopPct:target*SCALP.stopFrac,slip:slip,spread:spread,cost:cost,bid:bid,ask:ask};
+}
+function scalpOpenGross(st){var t=0;Object.keys(st.scalps||{}).forEach(function(s){t+=st.scalps[s].cost;});return t;}
+// part of the account kept free for scalps so spot trades cannot use all of the cash
+function scalpReserve(st,eq){return (st.mode==="aggressive"&&st.scalpOn!==false&&!st.blown)?Math.max(0,eq*SCALP.reserve-scalpOpenGross(st)):0;}
+function scalpPosVal(p,bid,ask){return p.side==="short"?-p.qty*ask:p.qty*bid;}
+function scalpClose(st,s,p,bid,ask,now,why,stopped){
+  var slip=p.slip||0,pnl,xf,back;
+  if(p.side==="short"){xf=ask*(1+slip);back=p.qty*xf*(1+FEE);pnl=p.proceeds-back;st.cash-=back;}
+  else{xf=bid*(1-slip);var pr=p.qty*xf*(1-FEE);pnl=pr-p.cost;st.cash+=pr;}
+  var fees=p.qty*p.entry*FEE+p.qty*xf*FEE;
+  delete st.scalps[s];if(!st.scalpCool)st.scalpCool={};st.scalpCool[s]=now+(stopped?SCALP.stopCoolMs:SCALP.coolMs);
+  st.trades.push({sym:s,kind:"scalp",side:p.side,t0:p.t,t1:now,entry:p.entry,exit:xf,qty:p.qty,pnl:pnl,pct:pnl/p.cost,fees:fees,meme:!!p.meme,why:why,inWhy:p.why});
+  st.journal.push({t:now,text:(p.side==="short"?"Covered SCALP SHORT ":"Sold SCALP LONG ")+s+" at "+fp(xf)+". "+why+". Result "+sg(pnl)});
+}
+function scalpOpen(st,coin,sym,sig,plan,notional,now){
+  var short=sig.side==="short",fill=short?plan.bid*(1-plan.slip):plan.ask*(1+plan.slip),qty,cost,p;
+  if(short){qty=notional/fill;cost=qty*fill;var proceeds=qty*fill*(1-FEE);st.cash+=proceeds;
+    p={side:"short",qty:qty,entry:fill,cost:cost,proceeds:proceeds,t:now,target:fill*(1-plan.target),stop:fill*(1+plan.stopPct),best:fill};}
+  else{qty=notional/(fill*(1+FEE));cost=qty*fill*(1+FEE);st.cash-=cost;
+    p={side:"long",qty:qty,entry:fill,cost:cost,t:now,target:fill*(1+plan.target),stop:fill*(1-plan.stopPct),best:fill};}
+  p.slip=plan.slip;p.meme=!!coin.meme;p.tpPct=plan.target;p.stopPct=plan.stopPct;p.why=sig.why;p.val=scalpPosVal(p,plan.bid,plan.ask);p.last=coin.px;p.lastT=now;
+  st.scalps[sym]=p;
+  st.journal.push({t:now,text:(short?"Shorted SCALP SHORT ":"Bought SCALP LONG ")+sym+(coin.meme?" (meme, half size)":"")+" at "+fp(fill)+" ("+money(cost)+"), target "+(plan.target*100).toFixed(2)+"% stop "+(plan.stopPct*100).toFixed(2)+"%"});
+}
+// One pass of the scalp engine. md: {coins:{SYM:{px,bid,ask,qt,t,candles,vol24,meme}}, prices:{BTC:..}}
+// Always manages open scalps; opens new ones only when `running` is true. Returns {opened,closed,blocked:{reason:count},signals}.
+function stepScalp(st,md,now,running){
+  var info={opened:0,closed:0,blocked:{},signals:0};
+  if(!st||st.mode!=="aggressive")return info;
+  if(!st.scalps||typeof st.scalps!=="object")st.scalps={};
+  if(!st.scalpCool)st.scalpCool={};
+  md=md||{};var coins=md.coins||{},prices=md.prices||{};
+  function block(w){info.blocked[w]=(info.blocked[w]||0)+1;}
+  Object.keys(st.scalps).forEach(function(s){
+    var p=st.scalps[s],c=coins[s];
+    if(c&&c.px>0&&c.qt&&now-c.qt<=SCALP.staleMs){
+      var bid=c.bid>0?c.bid:c.px,ask=c.ask>0?c.ask:c.px;
+      p.val=scalpPosVal(p,bid,ask);p.last=c.px;p.lastT=now;
+      if(!(running||st.blown))return;
+      var why=null,stopped=false,short=p.side==="short",x=short?ask:bid;
+      if(short?x<p.best:x>p.best)p.best=x;
+      var gain=short?(p.entry-p.best)/p.entry:(p.best-p.entry)/p.entry;
+      if(gain>=SCALP.beFrac*p.tpPct){var be=short?p.entry*(1-2*FEE-0.0005):p.entry*(1+2*FEE+0.0005);if(short?be<p.stop:be>p.stop)p.stop=be;}
+      var stopHit=short?x>=p.stop:x<=p.stop,tgtHit=short?x<=p.target:x>=p.target;
+      if(stopHit){var inProfit=short?p.stop<p.entry:p.stop>p.entry;why=inProfit?"Stop Guard: scalp stop hit after the gain was locked in":"Stop Guard: scalp stop hit ("+(p.stopPct*100).toFixed(2)+"%)";stopped=!inProfit;}
+      else if(tgtHit)why="Profit Taker: scalp target hit ("+(p.tpPct*100).toFixed(2)+"%)";
+      else if(now-p.t>=SCALP.maxHoldMs)why="Time Limit: held 30 minutes";
+      if(why){scalpClose(st,s,p,bid,ask,now,why,stopped);info.closed++;}
+    } else if((running||st.blown)&&now-p.t>=SCALP.maxHoldMs+120e3){
+      // no fresh quote for a long time: close at the last known price so a position never hangs forever
+      var lp=p.last>0?p.last:p.entry;
+      scalpClose(st,s,p,lp,lp,now,"Time Limit: held over 30 minutes (using last known price)",false);info.closed++;
+    }
+  });
+  if(running&&st.scalpOn!==false&&!st.blown){
+    var cands=[],open=Object.keys(st.scalps).length;
+    if(open<SCALP.maxPos){
+      Object.keys(coins).forEach(function(s){
+        var c=coins[s];
+        if(st.scalps[s]||!c||!(c.px>0)||!c.candles)return;
+        if((st.scalpCool[s]||0)>now){return;}
+        if(!c.t||now-c.t>SCALP.staleMs){block("data not fresh");return;}
+        var sig=scalpSignal(c,now);
+        if(sig.none){if(sig.why==="loading candles")block("loading candles");return;}
+        info.signals++;
+        if(!c.qt||now-c.qt>SCALP.quoteMs){block("waiting for a fresh quote");return;}
+        var plan=scalpPlan(sig,c);
+        if(!plan.ok){block(plan.why.replace(/\(.*\)/,"").replace(/[0-9.]+% /g,"").trim());return;}
+        cands.push({sym:s,coin:c,sig:sig,plan:plan});
+      });
+      cands.sort(function(a,b){return b.sig.score-a.sig.score;});
+      for(var k=0;k<cands.length&&open<SCALP.maxPos;k++){
+        var cd=cands[k],eq=equityOf(st,prices),pl=cd.plan;
+        var room=Math.max(0,eq*cfgOf(st).cap-grossOf(st)-optReserve(st,eq));
+        var mult=cd.coin.meme?SCALP.memeSize:1;
+        var notional=mult*Math.min(eq*st.risk/pl.stopPct,eq*SCALP.posCap);
+        notional=Math.min(notional,room);
+        if(cd.sig.side==="long")notional=Math.min(notional,Math.max(0,st.cash-optReserve(st,eq)));
+        if(notional>=SCALP.minNotional){scalpOpen(st,cd.coin,cd.sym,cd.sig,pl,notional,now);open++;info.opened++;}
+        else block("no room (cash, 100% limit or option reserve)");
+      }
+    }
+  }
+  var priced=Object.keys(st.pos).every(function(s){return prices[s]>0;});
+  if(priced)trackEquity(st,equityOf(st,prices),now);
+  return info;
+}
+function scalpStats(st,now){
+  now=now||Date.now();var d=new Date(now);d.setHours(0,0,0,0);var t0=d.getTime();
+  var n=0,wins=0,hold=0,fees=0,pnl=0;
+  (st.trades||[]).forEach(function(t){if(t.kind==="scalp"&&t.t1>=t0){n++;if(t.pnl>0)wins++;hold+=t.t1-t.t0;fees+=t.fees||0;pnl+=t.pnl;}});
+  return {n:n,wins:wins,winRate:n?wins/n:null,avgHoldMs:n?hold/n:0,fees:fees,pnl:pnl,open:Object.keys(st.scalps||{}).length};
+}
+// Builds the watchlist from Coinbase's public products and 24h stats. Pure, so it can be tested.
+function buildWatchlist(products,stats){
+  var rows=[],skippedMemes=[];
+  (products||[]).forEach(function(p){
+    if(!p||p.quote_currency!=="USD"||p.status!=="online"||p.trading_disabled||p.cancel_only||p.limit_only||p.post_only||p.auction_mode)return;
+    var b=p.base_currency;if(scalpIsExcluded(b)||p.fx_stablecoin)return;
+    var s=stats&&stats[p.id],d=s&&(s.stats_24hour||s);if(!d)return;
+    var last=parseFloat(d.last),vol=parseFloat(d.volume)*last,hi=parseFloat(d.high),lo=parseFloat(d.low);
+    if(!(last>0)||!isFinite(vol))return;
+    var meme=scalpIsMeme(b),range=last>0?(hi-lo)/last:0;
+    rows.push({sym:b,id:p.id,meme:meme,vol24:vol,range:range,px:last});
+  });
+  rows.sort(function(a,b){return b.vol24-a.vol24;});
+  var list=[],rest=[];
+  rows.forEach(function(r){
+    var ok=r.meme?r.vol24>=SCALP.memeMinVol:(r.vol24>=SCALP.minVol&&r.range>=SCALP.minRange);
+    if(r.meme&&!ok)skippedMemes.push(r);
+    if(!ok)return;
+    if(list.length<SCALP.topN)list.push(r);else if(r.meme)rest.push(r);
+  });
+  list=list.concat(rest);
+  list.sort(function(a,b){return b.vol24-a.vol24;});
+  return {list:list,skippedMemes:skippedMemes,total:rows.length};
+}
+// ---------- END SCALP ----------
 // ---------- END ENGINE ----------
 if(typeof document!=="undefined"){(function(){
 // Standard keeps the original save key, so the existing saved account is migrated as-is.
 var KEY="groot_crypto_paper_v1",AGG_KEY="groot_crypto_paper_aggressive_v1",MODE_KEY="groot_crypto_mode_v1";
 var base={},live={},lastOk=0,lastCandles=0,R={};
 function fresh(bal,risk,mode){var a={mode:mode||"standard",start:bal,cash:bal,pos:{},cool:{},trades:[],journal:[],curve:[],risk:risk,running:false,upMs:0,upT0:null,createdAt:Date.now(),peak:bal,maxDD:0,blown:false};
-  if(a.mode==="aggressive"){a.optOn=true;a.opt=null;a.optCool={};}return a;}
+  if(a.mode==="aggressive"){a.optOn=true;a.opt=null;a.optCool={};a.scalpOn=true;a.scalps={};a.scalpCool={};}return a;}
 function loadAcct(key){var a=null;try{a=JSON.parse(localStorage.getItem(key));}catch(e){a=null;}return (a&&a.start)?a:null;}
 function normalize(a,mode){
   var c=MODES[mode];
@@ -776,7 +989,21 @@ function normalize(a,mode){
     if(typeof a.optOn!=="boolean")a.optOn=true;
     if(!a.optCool||typeof a.optCool!=="object")a.optCool={};
     if(!a.opt||typeof a.opt!=="object"||!a.opt.inst||!(a.opt.qty>0)||!(a.opt.cost>0))a.opt=null;
-  }else{delete a.opt;delete a.optOn;delete a.optCool;}
+    // older saves have no scalp fields: scalp defaults to ON, nothing open
+    if(typeof a.scalpOn!=="boolean")a.scalpOn=true;
+    if(!a.scalpCool||typeof a.scalpCool!=="object")a.scalpCool={};
+    if(!a.scalps||typeof a.scalps!=="object"||Array.isArray(a.scalps))a.scalps={};
+    Object.keys(a.scalps).forEach(function(k){var p=a.scalps[k];
+      if(!p||!(p.qty>0)||!(p.entry>0)||!(p.cost>0)||(p.side!=="long"&&p.side!=="short")||(p.side==="short"&&!(p.proceeds>0))){delete a.scalps[k];return;}
+      if(!(p.t>0))p.t=Date.now();
+      if(!(p.target>0)||!(p.stop>0)){var tp=p.tpPct>0?p.tpPct:0.01,sp=p.stopPct>0?p.stopPct:tp*0.55;p.target=p.side==="short"?p.entry*(1-tp):p.entry*(1+tp);p.stop=p.side==="short"?p.entry*(1+sp):p.entry*(1-sp);}
+      if(!(p.tpPct>0))p.tpPct=Math.abs(p.target/p.entry-1);
+      if(!(p.stopPct>0))p.stopPct=Math.abs(p.stop/p.entry-1);
+      if(!(p.best>0))p.best=p.entry;
+      if(!isFinite(p.val))p.val=p.side==="short"?-p.qty*p.entry:p.qty*p.entry;
+      if(!isFinite(p.slip))p.slip=0.001;
+    });
+  }else{delete a.opt;delete a.optOn;delete a.optCool;delete a.scalpOn;delete a.scalps;delete a.scalpCool;}
   if(a.running)a.upT0=Date.now();
   return a;
 }
@@ -927,13 +1154,16 @@ async function refreshOptions(now){
   return md;
 }
 // ---------- END DERIBIT ----------
+var tickBusy=false;
 async function tick(){
-  var ok=0;
+  var ok=0;tickBusy=true;
   try{if(Date.now()-lastCandles>10*60e3||!Object.keys(base).length)await loadCandles();ok=await loadTicks();}catch(e){}
+  tickBusy=false;
   var now=Date.now(),j0=(st.journal||[]).length;
   if(ok>0){lastOk=now;COINS.forEach(function(s){if(base[s]&&live[s]){R[s]=readings(base[s].concat([live[s]]));}});
     var omd=null;try{omd=await refreshOptions(now);}catch(e){omd=null;}
     omd=omd||{pick:{},quotes:optNet.quotes,iv:{},settle:optNet.settle};
+    j0=(st.journal||[]).length;
     // Both accounts are checked on every price update, so the hidden mode keeps trading if it was started.
     ["standard","aggressive"].forEach(function(m){
       var a=accounts[m];
@@ -946,6 +1176,7 @@ async function tick(){
     });
     save();
     if(st.journal.length>j0)onNewJournal(st.journal.slice(j0));
+    trimAggressive(accounts.aggressive);
   }
   var lp=$("livepill");if(lp){if(ok>0)lp.classList.add("on");else lp.classList.remove("on");}
   $("livestat").innerHTML=ok>0?"Live · "+new Date(lastOk).toLocaleTimeString()+" · 15s":"<span class='down'>Can't reach Coinbase — retrying</span>";
@@ -957,6 +1188,169 @@ function hourChg(s){
   if(!arr||!arr.length||!(px>0))return null;
   return (px/arr[arr.length-1]-1)*100;
 }
+
+// ---------- SCALP (live Coinbase data + fast loop) ----------
+var CB="https://api.exchange.coinbase.com";
+var sc={watch:null,skipped:[],total:0,products:null,prodAt:0,statsAt:0,builtAt:0,err:null,candles:{},coins:{},fetchedAt:{},tickAt:{},lastReq:0,blockedUntil:0,info:{blocked:{},signals:0},reqs:0,fails:0,busy:false,lastPaint:0,loaded:0};
+window.__scalp=sc;
+// every Coinbase call from the scalp loop waits its turn: at most 3 requests a second, well under Coinbase's public limit of 10
+async function cbGet(path){
+  var now=Date.now();
+  if(now<sc.blockedUntil)throw new Error("backing off");
+  // the 15-second price update sends a few requests at once: let it finish first
+  for(var w0=0;tickBusy&&w0<50;w0++)await new Promise(function(r){setTimeout(r,100);});
+  now=Date.now();
+  var wait=Math.max(0,sc.lastReq+300-now);sc.lastReq=now+wait;
+  if(wait)await new Promise(function(r){setTimeout(r,wait);});
+  var ctl=new AbortController(),to=setTimeout(function(){ctl.abort();},8000);
+  try{
+    var r=await fetch(CB+path,{signal:ctl.signal,cache:"no-store"});
+    if(r.status===429){sc.blockedUntil=Date.now()+15000;throw new Error("rate limit, pausing 15s");}
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    sc.reqs++;return await r.json();
+  }finally{clearTimeout(to);}
+}
+async function buildWatch(){
+  try{
+    var now=Date.now();
+    if(!sc.products||now-sc.prodAt>6*3600e3){sc.products=await cbGet("/products");sc.prodAt=Date.now();}
+    var stats=await cbGet("/products/stats");
+    var w=buildWatchlist(sc.products,stats);
+    sc.watch=w.list;sc.skipped=w.skippedMemes;sc.total=w.total;sc.builtAt=Date.now();sc.err=null;
+    var keep={};
+    w.list.forEach(function(r){keep[r.sym]=1;var c=sc.coins[r.sym]||(sc.coins[r.sym]={});c.vol24=r.vol24;c.meme=r.meme;c.id=r.id;if(!(c.px>0)&&r.px>0)c.seedPx=r.px;});
+    var held=accounts.aggressive.scalps||{};
+    Object.keys(sc.coins).forEach(function(s){if(!keep[s]&&!held[s]){delete sc.coins[s];delete sc.candles[s];}});
+  }catch(e){
+    sc.err=String(e&&e.message||e);
+    // try again in about 5 minutes
+    sc.builtAt=Date.now()-25*60e3;
+  }
+}
+function scoin(sym){return sc.coins[sym]||(sc.coins[sym]={id:sym+"-USD"});}
+function mergeCandles(sym,rows){
+  var m={};(sc.candles[sym]||[]).forEach(function(r){m[r[0]]=r;});
+  rows.forEach(function(r){if(r&&r.length>=6)m[r[0]]=r;});
+  var arr=Object.keys(m).map(Number).sort(function(a,b){return a-b;}).map(function(k){return m[k];});
+  if(arr.length>130)arr=arr.slice(-130);
+  sc.candles[sym]=arr;
+}
+function iso(ms){return new Date(ms).toISOString().replace(/\.\d+Z$/,"Z");}
+async function fetchCandles(sym){
+  var c=scoin(sym),id=c.id||sym+"-USD",have=sc.candles[sym],now=Date.now();
+  var startMs=(have&&have.length)?Math.max(have[have.length-1][0]*1000-120e3,now-110*60e3):now-100*60e3;
+  var rows=await cbGet("/products/"+id+"/candles?granularity=60&start="+iso(startMs)+"&end="+iso(now));
+  if(!Array.isArray(rows))throw new Error("bad candles");
+  mergeCandles(sym,rows);
+  var arr=sc.candles[sym];
+  c.candles=arr;c.t=Date.now();
+  if(arr.length){c.px=arr[arr.length-1][4];}
+  sc.fetchedAt[sym]=Date.now();
+}
+async function fetchQuote(sym){
+  var c=scoin(sym),id=c.id||sym+"-USD";
+  var t=await cbGet("/products/"+id+"/ticker");
+  var px=parseFloat(t.price),bid=parseFloat(t.bid),ask=parseFloat(t.ask);
+  if(px>0){c.px=px;c.bid=bid>0?bid:0;c.ask=ask>0?ask:0;c.qt=Date.now();}
+}
+function heldSpotPriced(a){var p=pricesOf(R);return Object.keys(a.pos).every(function(s){return p[s]>0;});}
+async function scalpCycle(){
+  var a=accounts.aggressive,now=Date.now();
+  if(!a.scalps)a.scalps={};
+  var held=Object.keys(a.scalps);
+  var scanning=a.running&&a.scalpOn!==false&&!a.blown;
+  var want=scanning||held.length>0;
+  if((want||mode==="aggressive")&&(!sc.watch||now-sc.builtAt>30*60e3))await buildWatch();
+  if(!want){paintScalp(a);return;}
+  for(var i=0;i<held.length;i++){
+    var s=held[i];
+    if(Date.now()-(sc.tickAt[s]||0)>=5000){sc.tickAt[s]=Date.now();try{await fetchQuote(s);}catch(e){sc.fails++;}}
+  }
+  if(scanning&&sc.watch){
+    var due=sc.watch.filter(function(r){return !a.scalps[r.sym]&&Date.now()-(sc.fetchedAt[r.sym]||0)>=15000;})
+      .sort(function(x,y){return (sc.fetchedAt[x.sym]||0)-(sc.fetchedAt[y.sym]||0);}).slice(0,3);
+    for(var k=0;k<due.length;k++){
+      var sym=due[k].sym;
+      try{
+        await fetchCandles(sym);
+        var c=scoin(sym);
+        if(c.candles&&(a.scalpCool&&a.scalpCool[sym]||0)<=Date.now()){
+          var sg2=scalpSignal(c,Date.now());
+          if(!sg2.none&&Date.now()-(c.qt||0)>6000)await fetchQuote(sym);
+        }
+      }catch(e){sc.fails++;sc.fetchedAt[sym]=Date.now()-8000;}
+    }
+    sc.loaded=sc.watch.filter(function(r){var c=sc.coins[r.sym];return c&&c.candles&&c.candles.length>=SCALP.minBars;}).length;
+  }
+  if(!heldSpotPriced(a)){paintScalp(a);return;}
+  var j0=a.journal.length;
+  var info=stepScalp(a,{coins:sc.coins,prices:pricesOf(R)},Date.now(),a.running&&!a.blown);
+  sc.info=info;
+  if(a.journal.length>j0||info.opened||info.closed){
+    save();
+    if(mode==="aggressive")onNewJournal(a.journal.slice(j0));
+    trimAggressive(a);
+    render();
+  }
+  paintScalp(a);
+}
+function trimAggressive(a){
+  if(a.journal.length>300)a.journal.splice(0,a.journal.length-300);
+  if(a.trades.length>1500)a.trades.splice(0,a.trades.length-1500);
+}
+async function scalpLoop(){
+  if(!sc.busy){
+    sc.busy=true;
+    try{await scalpCycle();}catch(e){sc.fails++;}
+    sc.busy=false;
+  }
+  setTimeout(scalpLoop,1000);
+}
+function fmtDur(ms){var s=Math.max(0,Math.round(ms/1000)),m=Math.floor(s/60);return m>=60?Math.floor(m/60)+"h "+(m%60)+"m":(m>0?m+"m "+(s%60)+"s":s+"s");}
+function paintScalp(a){
+  var tg=$("scalp-toggle");if(!tg||mode!=="aggressive")return;
+  var on=a.scalpOn!==false;
+  tg.textContent=on?"ON":"OFF";tg.classList.toggle("on",on);tg.setAttribute("aria-pressed",String(on));
+  tg.setAttribute("aria-label","Scalp trading "+(on?"on":"off"));
+  var w=sc.watch,wl=$("scalp-watch");
+  if(w){
+    var memes=w.filter(function(r){return r.meme;});
+    wl.innerHTML="Watching <b>"+w.length+"</b> coins · <span class='scalp-memetag'>"+memes.length+" meme coins</span>";
+    var chips=w.map(function(r){return "<span class='scalp-chip"+(r.meme?" meme":"")+"'>"+esc(r.sym)+"</span>";}).join("");
+    var sk=sc.skipped.length?"<div class='opt-note'>Meme coins on Coinbase too thin to scalp today (24h volume under $50K): "+esc(sc.skipped.map(function(r){return r.sym;}).join(", "))+".</div>":"";
+    var ch=$("scalp-chips");
+    var key=w.map(function(r){return r.sym;}).join(",")+"|"+sc.skipped.length;
+    if(ch&&ch.getAttribute("data-k")!==key){
+      ch.setAttribute("data-k",key);
+      ch.innerHTML=chips+"<div class='opt-note'>Top coins by 24h USD volume on Coinbase (at least $1M and 2% daily range), plus every meme coin with enough trading. Stablecoins and wrapped coins are left out. Refreshes every 30 minutes.</div>"+sk;
+    }
+  }else{
+    wl.textContent=sc.err?"Couldn't load the coin list from Coinbase ("+sc.err+"). Retrying.":"Loading the coin list from Coinbase…";
+  }
+  var held=Object.keys(a.scalps||{});
+  $("scalp-open").innerHTML=held.map(function(s){
+    var p=a.scalps[s],short=p.side==="short",pnl=short?p.proceeds+p.val:p.val-p.cost,pct=pnl/p.cost;
+    var cls=pnl>=0?"up":"down",age=Date.now()-p.t,left=Math.max(0,SCALP.maxHoldMs-age);
+    return "<div class='scalp-pos'><div class='opt-title'><span class='sidetag "+(short?"short":"long")+"'>SCALP "+(short?"SHORT":"LONG")+"</span> "+esc(s)+(p.meme?" <span class='opt-badge meme'>MEME</span>":"")+"</div>"+
+      "<div class='opt-grid'>"+
+      "<div><span>In → now</span><b>"+esc(fp(p.entry))+" → "+esc(fp(p.last||p.entry))+"</b></div>"+
+      "<div><span>Profit / loss</span><b class='"+cls+"'>"+esc(signedMoney(pnl))+" ("+(pct>=0?"+":"")+(pct*100).toFixed(2)+"%)</b></div>"+
+      "<div><span>Target / stop</span><b>"+esc(fp(p.target))+" / "+esc(fp(p.stop))+"</b></div>"+
+      "<div><span>Time left</span><b>"+esc(fmtDur(left))+"</b></div></div></div>";
+  }).join("");
+  var ss=scalpStats(a,Date.now());
+  $("scalp-stats").textContent="Today: "+ss.n+" scalp trade"+(ss.n===1?"":"s")+" · win rate "+(ss.winRate==null?"n/a":Math.round(ss.winRate*100)+"%")+" · average hold "+(ss.n?fmtDur(ss.avgHoldMs):"n/a")+" · fees paid "+money(ss.fees)+" · net "+signedMoney(ss.pnl);
+  var st2=$("scalp-status"),txt;
+  if(a.blown)txt="The account is blown up.";
+  else if(on&&a.running){
+    var bl=Object.keys(sc.info.blocked||{}).map(function(k){return k+" ×"+sc.info.blocked[k];}).filter(function(x){return x.indexOf("loading")<0;});
+    txt="Scanning · "+sc.loaded+" of "+(w?w.length:0)+" coins loaded · "+held.length+" of "+SCALP.maxPos+" scalps open"+(bl.length?" · skipped: "+bl.slice(0,3).join(", "):"");
+  }
+  else if(on)txt="Scalp is ON but waiting: press START on the terminal to begin scanning.";
+  else txt="Scalp is OFF. No new scalps."+(held.length?" Open ones still close normally.":"");
+  st2.textContent=txt;
+}
+// ---------- END SCALP LIVE ----------
 
 // ---------- MODE SWITCH ----------
 function syncModeUI(){
@@ -997,6 +1391,7 @@ function quotedEquity(){
   var basis=st.cash;
   COINS.forEach(function(s){var q=st.pos[s];if(q)basis+=isShort(q)?-(q.proceeds||q.cost):q.cost;});
   if(st.opt)basis+=optValueNow(st.opt);
+  Object.keys(st.scalps||{}).forEach(function(k){var p=st.scalps[k];basis+=p.side==="short"?-(p.proceeds||p.cost):p.cost;});
   return {eq:basis,live:false};
 }
 function render(){
@@ -1120,9 +1515,10 @@ function render(){
   st.journal.slice(-30).forEach(function(j){
     var kind=(j.text.indexOf("Bought")===0||j.text.indexOf("Shorted")===0)?"buy":((j.text.indexOf("Sold")===0||j.text.indexOf("Covered")===0)?"sell":"blocked");
     var om=/^(Bought|Sold) (CALL|PUT) /.exec(j.text);
-    var lt=om?((om[1]==="Bought"?"BUY ":"SELL ")+om[2]):j.text.indexOf("Shorted")===0?"SHORT":(j.text.indexOf("Covered")===0?"COVER":(j.text.indexOf("Bought LONG")===0?"BUY LONG":(j.text.indexOf("Sold LONG")===0?"SELL LONG":null)));
-    var lk=(lt==="SHORT"||lt==="COVER")?"short":kind;
-    lines.push({t:j.t,kind:lk,label:lt,text:j.text.replace(/^(Bought|Sold|Shorted|Covered) (?:(?:CALL|PUT|LONG|SHORT) )?/," ")});
+    var sm2=/^(Bought|Sold|Shorted|Covered) SCALP (LONG|SHORT) /.exec(j.text);
+    var lt=sm2?"SCALP "+sm2[2]:om?((om[1]==="Bought"?"BUY ":"SELL ")+om[2]):j.text.indexOf("Shorted")===0?"SHORT":(j.text.indexOf("Covered")===0?"COVER":(j.text.indexOf("Bought LONG")===0?"BUY LONG":(j.text.indexOf("Sold LONG")===0?"SELL LONG":null)));
+    var lk=(lt==="SHORT"||lt==="COVER"||lt==="SCALP SHORT")?"short":kind;
+    lines.push({t:j.t,kind:lk,label:lt,text:j.text.replace(/^(Bought|Sold|Shorted|Covered) (?:(?:CALL|PUT|LONG|SHORT|SCALP LONG|SCALP SHORT) )?/," ")});
   });
   lines.sort(function(a,b){return b.t-a.t;});
   var shown=lines.slice(0,24);
@@ -1164,6 +1560,7 @@ function paintAggressive(eq){
   panel.classList.toggle("blown",blown);
   $("agg-blown").hidden=!blown;
   paintOptions(a);
+  paintScalp(a);
 }
 function paintOptions(a){
   var tg=$("opt-toggle");if(!tg)return;
@@ -1231,21 +1628,30 @@ function paintScorecard(eq,live){
     checks.innerHTML=items.map(function(it){return "<li class='"+(it[0]?"ok":"no")+"'>"+(it[0]?"Yes":"Not yet")+" — "+it[1]+"</li>";}).join("");
   }
 }
+var histKey="";
 function paintHistory(){
   var list=$("history-list");if(!list)return;
   var open=COINS.filter(function(s){return st.pos[s];});
   if(st.opt)open.push(st.opt.type+" "+st.opt.cur);
+  Object.keys(st.scalps||{}).forEach(function(s){open.push("SCALP "+(st.scalps[s].side==="short"?"SHORT":"LONG")+" "+s);});
+  var lt=st.trades[st.trades.length-1],hk=mode+"|"+st.trades.length+"|"+(lt?lt.t1:0)+"|"+open.join(",");
+  if(hk===histKey)return;
+  histKey=hk;
   var note=$("open-note");
   if(note)note.textContent=open.length?"Still open: "+open.join(", ")+". A row appears here after the trade closes.":"Closed trades only. Open trades stay on the terminal until they close.";
-  var rows=st.trades.slice().reverse();
+  var rows=st.trades.slice(-150).reverse();
   if(!rows.length){list.innerHTML="<div class='empty'>No closed trades yet. On the terminal, press START and leave this screen open.</div>";return;}
   list.innerHTML=rows.map(function(t){
     var cls=t.pnl>=0?"up":"down";
+    if(t.kind==="scalp"){
+      var sh=t.side==="short";
+      return "<article class='hrow glass'><div class='hrow-top'><b>"+esc(t.sym)+" <span class='sidetag "+(sh?"short":"long")+"'>SCALP "+(sh?"SHORT":"LONG")+"</span>"+(t.meme?" <span class='opt-badge meme'>MEME</span>":"")+"</b><span class='"+cls+"'>"+signedMoney(t.pnl)+"</span></div><div class='dim'>"+esc(tm(t.t1))+" · held "+esc(fmtDur(t.t1-t.t0))+" · in "+esc(fp(t.entry))+" · out "+esc(fp(t.exit))+" · "+(t.pct*100).toFixed(2)+"% · fees "+esc(money(t.fees||0))+"</div><div>"+esc(t.why||"")+"</div></article>";
+    }
     if(t.kind==="option"){
       return "<article class='hrow glass'><div class='hrow-top'><b>"+esc(t.sym)+" <span class='sidetag "+(t.type==="PUT"?"short":"long")+"'>"+esc(t.type)+"</span></b><span class='"+cls+"'>"+signedMoney(t.pnl)+"</span></div><div class='dim'>"+esc(tm(t.t1))+" · strike "+esc(fmtStrike(t.strike))+" · exp "+esc(fmtExp(t.expiry))+" · "+(t.qty||0).toFixed(4)+" contracts · in "+esc(money(t.entry))+" · out "+esc(money(t.exit))+" each · "+(t.pct*100).toFixed(2)+"%"+(t.est?" · estimated price":"")+"</div><div>"+esc(t.why||"")+"</div></article>";
     }
     return "<article class='hrow glass'><div class='hrow-top'><b>"+esc(t.sym)+" <span class='sidetag "+(t.side==="short"?"short":"long")+"'>"+(t.side==="short"?"SHORT":"LONG")+"</span></b><span class='"+cls+"'>"+signedMoney(t.pnl)+"</span></div><div class='dim'>"+esc(tm(t.t1))+" · in "+esc(fp(t.entry))+" · out "+esc(fp(t.exit))+" · "+(t.pct*100).toFixed(2)+"%</div><div>"+esc(t.why||"")+"</div></article>";
-  }).join("");
+  }).join("")+(st.trades.length>150?"<div class='dim' style='padding:8px'>Showing the latest 150 of "+st.trades.length+" closed trades.</div>":"");
 }
 
 function paintMetrics(){
@@ -1365,9 +1771,9 @@ function openReset(){
 function closeReset(){$("modal").hidden=true;}
 function applyReset(){
   var ch=resetChoice(),b=ch.b;
-  var keepOpt=(mode==="aggressive"&&st.optOn===false)?false:true;
+  var keepOpt=(mode==="aggressive"&&st.optOn===false)?false:true,keepScalp=(mode==="aggressive"&&st.scalpOn===false)?false:true;
   st=accounts[mode]=fresh(b,ch.risk/100,mode);
-  if(mode==="aggressive")st.optOn=keepOpt;
+  if(mode==="aggressive"){st.optOn=keepOpt;st.scalpOn=keepScalp;}
   $("bal").value=b;
   shownEq=b;shownRet=0;tgtEq=b;tgtRet=0;prevPx={};lastTradeN=0;lastJournalN=0;typedFull="";typePos=0;
   parts=[];lastNet=null;hotUntil=0;hotAgent="";blockedNote={};
@@ -1378,6 +1784,7 @@ function applyReset(){
 $("reset").onclick=openReset;
 if($("reset2"))$("reset2").onclick=openReset;
 if($("agg-reset"))$("agg-reset").onclick=function(){if(mode!=="aggressive")switchMode("aggressive");openReset();};
+$("scalp-toggle").onclick=function(){var a=accounts.aggressive;a.scalpOn=a.scalpOn===false;save();render();};
 $("opt-toggle").onclick=function(){var a=accounts.aggressive;a.optOn=a.optOn===false;save();render();};
 $("mode-standard").onclick=function(){switchMode("standard");};
 $("mode-agg").onclick=function(){switchMode("aggressive");};
@@ -1399,10 +1806,10 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)stopL
 
 syncModeUI();
 buildTicker();
-render();tick();setInterval(tick,15000);startLoop();
+render();tick();setInterval(tick,15000);startLoop();setTimeout(scalpLoop,2500);
 if("serviceWorker" in navigator){
   window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(function(){});});
 }
 })();}
-if(typeof module!=="undefined")module.exports={OPT:OPT,bsPrice:bsPrice,bsDelta:bsDelta,parseInstrument:parseInstrument,chainFromSummary:chainFromSummary,quoteFromTicker:quoteFromTicker,estimatedChain:estimatedChain,optionSignal:optionSignal,pickOption:pickOption,stepOptions:stepOptions,optUnitFee:optUnitFee,grossOf:grossOf,isShort:isShort,shortSignal:shortSignal,MODES:MODES,entrySignal:entrySignal,trackEquity:trackEquity,readings:readings,stepEngine:stepEngine,equityOf:equityOf,pricesOf:pricesOf,COINS:COINS,accountStats:accountStats,maxDrawdown:maxDrawdown,FEE:FEE,CAPPCT:CAPPCT,TARGET_R:TARGET_R,SM:SM,VOLCAP:VOLCAP,MAXPOS:MAXPOS,COOLMS:COOLMS};
+if(typeof module!=="undefined")module.exports={SCALP:SCALP,slipFor:slipFor,ema:ema,fillBars:fillBars,scalpSignal:scalpSignal,scalpPlan:scalpPlan,stepScalp:stepScalp,scalpStats:scalpStats,scalpReserve:scalpReserve,buildWatchlist:buildWatchlist,scalpIsMeme:scalpIsMeme,fp:fp,OPT:OPT,bsPrice:bsPrice,bsDelta:bsDelta,parseInstrument:parseInstrument,chainFromSummary:chainFromSummary,quoteFromTicker:quoteFromTicker,estimatedChain:estimatedChain,optionSignal:optionSignal,pickOption:pickOption,stepOptions:stepOptions,optUnitFee:optUnitFee,grossOf:grossOf,isShort:isShort,shortSignal:shortSignal,MODES:MODES,entrySignal:entrySignal,trackEquity:trackEquity,readings:readings,stepEngine:stepEngine,equityOf:equityOf,pricesOf:pricesOf,COINS:COINS,accountStats:accountStats,maxDrawdown:maxDrawdown,FEE:FEE,CAPPCT:CAPPCT,TARGET_R:TARGET_R,SM:SM,VOLCAP:VOLCAP,MAXPOS:MAXPOS,COOLMS:COOLMS};
 </script></body></html>

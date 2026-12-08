@@ -18,6 +18,8 @@ Reset account asks before it erases the saved paper balance and trade history on
 
 Aggressive mode (fake money, $100 start) can also buy BTC and ETH call and put options, with real prices from Deribit's public data (no keys). It only buys options, so the most it can lose is what it paid. The Options switch is on the terminal in Aggressive mode. If Deribit can't be reached, prices are estimated and labeled that way.
 
+Aggressive mode (fake money) also has a Scalp switch (default ON): fast long and short trades on 1-minute Coinbase charts, held 30 minutes at most, with targets of 0.6–1.5%. It watches the top coins on Coinbase by 24-hour volume plus every meme coin with enough trading (stablecoins and wrapped coins left out) and refreshes that list every 30 minutes. It skips a trade unless the target is well above the 0.1% fee on each side plus an estimated slippage. Up to 3 scalps at once, meme coins at half size, no leverage. It only trades while the app is open and on screen.
+
 Real money mode is locked. It needs the owner's approval and is not part of this version.
 
 This is not financial advice. Most simple bots lose money.
