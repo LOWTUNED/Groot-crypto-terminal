@@ -1,6 +1,6 @@
 {
-  "name": "Groot Crypto Terminal",
-  "short_name": "Groot",
+  "name": "CryptoVerse",
+  "short_name": "CryptoVerse",
   "description": "Paper trading terminal. No real money and no real orders.",
   "start_url": "./",
   "scope": "./",
