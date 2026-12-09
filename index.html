@@ -664,7 +664,11 @@ async function loadTicks(){
   return ok;
 }
 function setV(id,text,cls){var e=$(id);if(!e)return;e.textContent=text;e.className="v"+(cls?" "+cls:"");}
-function botOn(){return !!S&&S.bot==="running"&&(Date.now()/1000-S.ts)<1500;}
+var ST_FRESH=2700,ST_KEEP=6*3600,LV_LAST="cv-last-status";   /* the bot reports every ~20 min plus on changes; up to 6 h old we still show the last report, marked delayed */
+function stAge(){return S?Math.max(0,Date.now()/1000-S.ts):1e9;}
+function stDelayed(){return !!S&&S.bot==="running"&&stAge()>=ST_FRESH&&stAge()<ST_KEEP;}
+var DELAY_TXT=" · UPDATES DELAYED: showing the last report (the status relay is limited; the bot on the iMac keeps trading)";
+function botOn(){return !!S&&S.bot==="running"&&stAge()<ST_KEEP;}
 
 function render(){
   var up=0,mom=0,wide="—",wv=0,signals=0,liveN=0,sigList=[];
@@ -774,7 +778,7 @@ function paintAccount(){
   var age=Date.now()/1000-S.ts;
   $("lv-why").textContent=(S.why||"")+(S.halted?" · Daily loss stop hit, no new trades until tomorrow":"")+(S.daily_stop?" · Daily loss limit "+money(S.daily_stop):"")+(S.stop_pct?" · Stop-loss max "+S.stop_pct+"%":"");
   $("lv-err").textContent=S.api_err?("Crypto.com: "+(S.api_err.hint||S.api_err.message||"error")+" (code "+S.api_err.code+")"):"Crypto.com connection OK";
-  $("lv-age").textContent="Updated "+(age<90?Math.round(age)+"s ago":age<5400?Math.round(age/60)+" min ago":Math.round(age/3600)+" h ago");
+  $("lv-age").textContent="Updated "+(age<90?Math.round(age)+"s ago":age<5400?Math.round(age/60)+" min ago":Math.round(age/3600)+" h ago")+(stDelayed()?" · updates delayed":"");
   $("lv-hold").innerHTML=S.bal?((S.bal.hold||[]).map(function(h){return esc(h.c)+": "+esc(h.q)+" ("+money(h.usd)+")";}).join("<br>")||"No coins held"):"Not available yet";
   $("lv-pos").innerHTML=(S.pos||[]).length?S.pos.map(function(p){var pl=p.px?(p.px-p.entry)*p.q:0;return esc(p.c)+" "+esc(p.q)+" @ "+fp(p.entry)+" · stop "+fp(p.stop)+" · target "+fp(p.target)+(p.px?" · now "+fp(p.px)+" ("+signedMoney(pl)+")":"");}).join("<br>"):"None";
   $("link-state").textContent="This device is linked to the live bot.";
@@ -871,11 +875,13 @@ async function liveRefresh(){
     if(!r.ok)throw new Error("net");
     var lines=(await r.text()).trim().split("\n").filter(Boolean),last=null;
     for(var i=lines.length-1;i>=0;i--){var m=JSON.parse(lines[i]);if(m.event==="message"&&m.message){last=m.message;break;}}
-    if(last){S=await lvDecrypt(ids,last);RELAY_OK=Date.now();RELAY_ERR=false;}
+    if(last){S=await lvDecrypt(ids,last);RELAY_OK=Date.now();RELAY_ERR=false;try{localStorage.setItem(LV_LAST,last);}catch(e){}}
+    else if(!S&&localStorage.getItem(LV_LAST)){S=await lvDecrypt(ids,localStorage.getItem(LV_LAST));}
     else if(!S)$("lv-why").textContent="No status from the bot in the last 12 hours. Check the link code or ask Grok Bot to start the bot.";
   }catch(e){
     if(e.message==="code"){localStorage.removeItem(LV_KEY);S=null;$("lv-linkbox").hidden=false;$("lv-msg").textContent="That link code didn't match. Check it and try again.";}
-    else{RELAY_ERR=true;$("lv-err").textContent="Can't reach the status right now. Will retry.";}
+    else{RELAY_ERR=true;$("lv-err").textContent="Can't reach the status right now. Will retry.";
+      if(!S&&localStorage.getItem(LV_LAST)){try{S=await lvDecrypt(await lvIds(code),localStorage.getItem(LV_LAST));}catch(e2){}}}
   }
   render();xRefresh();
   lvTimer=setTimeout(liveRefresh,30000);
@@ -966,14 +972,14 @@ function modeOf(k){var mo=ownOff("master"),mp=ownPaused("master");if(k==="master
   return (mo||ownOff(k))?"off":((mp||ownPaused(k))?"paused":"running");}
 function pillHtml(mode,extra){var t={running:"RUNNING",paused:"PAUSED",off:"OFF",na:"NO DATA"}[mode]||mode.toUpperCase();return "<span class='spill "+mode+"'><i></i>"+t+(extra||"")+"</span>";}
 function paintBots(){
-  var linked=!!S,fresh=linked&&(Date.now()/1000-S.ts)<1500,mm=linked?modeOf("master"):"na";
+  var linked=!!S,fresh=linked&&stAge()<ST_KEEP,mm=linked?modeOf("master"):"na";
   if(linked&&!fresh)mm="na";
   var mp=$("m-pill");mp.className="spill "+mm;$("m-pilltxt").textContent=!linked?"NOT LINKED":(!fresh?"OFFLINE":({running:"MASTER ON",paused:"MASTER PAUSED",off:"MASTER OFF"}[mm]));
   var mpb=$("m-pause"),mpw=$("m-power");
   mpb.textContent=ownPaused("master")?"Resume all":"Pause all";mpb.disabled=!linked||ownOff("master");
   mpw.classList.toggle("on",linked&&!ownOff("master"));mpw.disabled=!linked;$("m-powerl").textContent=linked&&!ownOff("master")?"MASTER ON":"MASTER OFF";
   var tc=S&&S.total_cap?money(S.total_cap):"$1,000",age=linked?Math.max(0,Math.round(Date.now()/1000-S.ts)):0;
-  $("bots-sub").textContent=linked?("Each bot has its own "+(S.cap?money(S.cap):"$250")+" cap ("+tc+" total). One shared daily stop of "+(S.daily_stop?money(S.daily_stop):"$150")+" for all four. Status "+(age<90?"just now":Math.round(age/60)+" min ago")+(fresh?"":" · BOT OFFLINE")):"Link your account (Account tab) to see and control the bots.";
+  $("bots-sub").textContent=linked?("Each bot has its own "+(S.cap?money(S.cap):"$250")+" cap ("+tc+" total). One shared daily stop of "+(S.daily_stop?money(S.daily_stop):"$150")+" for all four. Status "+(age<90?"just now":Math.round(age/60)+" min ago")+(fresh?(stDelayed()?DELAY_TXT:""):" · BOT OFFLINE")):"Link your account (Account tab) to see and control the bots.";
   var out="";
   BORD.forEach(function(k){
     var r=linked&&S.bots&&S.bots[k]||null,mode=linked&&fresh&&r?modeOf(k):"na",pend=pendActive(k)?" …":"";
@@ -1184,9 +1190,9 @@ function paintCal(){
 function paintHealth(){
   if(!$("health-box"))return;var rows=[];function row(l,v,c){rows.push("<div class='hrow2'><i class='hd "+c+"'></i><span>"+l+"</span><b>"+v+"</b></div>");}
   if(!S){row("iMac / bot","not linked","warn");}
-  else{var age=Date.now()/1000-S.ts,on=age<1800&&S.bot==="running";
-    row("Last heartbeat",agoMs(S.ts*1000),age<1800?"ok":age<7200?"warn":"bad");
-    row("iMac &amp; bot",on?"ONLINE":(S.bot==="stopped"?"STOPPED":"OFFLINE?"),on?"ok":"bad");
+  else{var age=stAge(),on=botOn(),dl=stDelayed();
+    row("Last heartbeat",agoMs(S.ts*1000),age<ST_FRESH?"ok":age<ST_KEEP?"warn":"bad");
+    row("iMac &amp; bot",on?(dl?"ONLINE? (updates delayed)":"ONLINE"):(S.bot==="stopped"?"STOPPED":"OFFLINE?"),on?(dl?"warn":"ok"):"bad");
     row("Crypto.com connection",S.api==="ok"?"OK":"PROBLEM",S.api==="ok"?"ok":"bad");
     row("Master switch",(S.mode||"running").toUpperCase(),S.mode==="off"?"bad":S.mode==="paused"?"warn":"ok");
     row("Side-panel data",X?agoMs(X.ts*1000):"waiting",X&&Date.now()/1000-X.ts<5400?"ok":"warn");}
