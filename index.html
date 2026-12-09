@@ -446,11 +446,11 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
     <div class="tb-title">cryptoverse — live</div>
     <div class="pills">
             <button type="button" class="snd-btn" id="snd-tog" aria-pressed="true" title="Winning-trade sound on/off">&#128276; Sound ON</button><button type="button" class="snd-btn" id="snd-test" title="Play the win sound">Test</button>
-            <span class="pill live" id="modepill"><span class="dot" id="livepill"></span><span id="modepilltxt">LIVE</span></span>
+            <span class="pill live" id="modepill"><span class="dot" id="livepill"></span><span id="modepilltxt">LIVE</span></span><span class="pill" id="lspill" title="Bot data stream">BOT DATA …</span>
     </div>
   </div>
   <div class="banner">LIVE ACCOUNT - CRYPTO.COM. Trading is done by the CryptoVerse live bot on your Mac. This app only shows the account. Not financial advice. Most simple bots lose money.</div>
-  <div class="vsw" id="vsw"><span class="vlab">VIEW</span><div class="vseg" role="group" aria-label="Choose Live or Practice view"><button type="button" id="vsw-live" data-v="live" class="on" aria-pressed="true">LIVE<small>real account</small></button><button type="button" id="vsw-practice" data-v="practice" aria-pressed="false">PRACTICE<small>pretend $1,000</small></button></div><span class="vhint" id="vsw-hint">Showing your real Crypto.com account.</span></div>
+  <div class="vsw" id="vsw"><span class="vlab">VIEW</span><div class="vseg" role="group" aria-label="Choose Live or Practice view"><button type="button" id="vsw-live" data-v="live" class="on" aria-pressed="true">LIVE<small>real account</small></button><button type="button" id="vsw-practice" data-v="practice" aria-pressed="false">PRACTICE<small id="vsw-pvamt">pretend $10,000</small></button></div><span class="vhint" id="vsw-hint">Showing your real Crypto.com account.</span></div>
   <div class="ticker-wrap"><div class="ticker-track" id="ticker"></div></div>
 
   <div class="header">
@@ -731,10 +731,10 @@ async function loadTicks(){
   return ok;
 }
 function setV(id,text,cls){var e=$(id);if(!e)return;e.textContent=text;e.className="v"+(cls?" "+cls:"");}
-var ST_FRESH=2700,ST_KEEP=6*3600,LV_LAST="cv-last-status";   /* the bot reports every ~20 min plus on changes; up to 6 h old we still show the last report, marked delayed */
+var ST_FRESH=2700,ST_KEEP=6*3600,LV_LAST="cv-last-status";   /* v22: the bot reports every ~5 s over the live stream (ntfy fallback ~20 min); up to 6 h old we still show the last report, marked delayed */
 function stAge(){return S?Math.max(0,Date.now()/1000-S.ts):1e9;}
 function stDelayed(){return !!S&&S.bot==="running"&&stAge()>=ST_FRESH&&stAge()<ST_KEEP;}
-var DELAY_TXT=" · UPDATES DELAYED: showing the last report (the status relay is limited; the bot on the iMac keeps trading)";
+var DELAY_TXT=" · UPDATES DELAYED: showing the last report (live stream not reaching the bot right now; the bot on the iMac keeps trading)";
 function botOn(){return !!S&&S.bot==="running"&&stAge()<ST_KEEP;}
 
 function render(){
@@ -845,7 +845,7 @@ function paintAccount(){
   var age=Date.now()/1000-S.ts;
   $("lv-why").textContent=(S.why||"")+(S.halted?" · Daily loss stop hit, no new trades until tomorrow":"")+(S.daily_stop?" · Daily loss limit "+money(S.daily_stop):"")+(S.stop_pct?" · Stop-loss max "+S.stop_pct+"%":"");
   $("lv-err").textContent=S.api_err?("Crypto.com: "+(S.api_err.hint||S.api_err.message||"error")+" (code "+S.api_err.code+")"):"Crypto.com connection OK";
-  $("lv-age").textContent="Updated "+(age<90?Math.round(age)+"s ago":age<5400?Math.round(age/60)+" min ago":Math.round(age/3600)+" h ago")+(stDelayed()?" · updates delayed":"");
+  $("lv-age").textContent=lsAgeTxt();
   $("lv-hold").innerHTML=S.bal?((S.bal.hold||[]).map(function(h){return esc(h.c)+": "+esc(h.q)+" ("+money(h.usd)+")";}).join("<br>")||"No coins held"):"Not available yet";
   $("lv-pos").innerHTML=(S.pos||[]).length?S.pos.map(function(p){var pl=p.px?(p.px-p.entry)*p.q:0;return esc(p.c)+" "+esc(p.q)+" @ "+fp(p.entry)+" · stop "+fp(p.stop)+" · target "+fp(p.target)+(p.px?" · now "+fp(p.px)+" ("+signedMoney(pl)+")":"");}).join("<br>"):"None";
   $("link-state").textContent="This device is linked to the live bot.";
@@ -937,24 +937,118 @@ async function liveRefresh(){
   $("lv-linkbox").hidden=!!code;
   if(!code){S=null;render();return;}
   try{
-    var ids=await lvIds(code);
+    var ids=await lvIds(code),last=null;
+    lsStart(code);
+    if(!LS.sT)await lsWaitStatus(3000);
+    if(LS.up&&Date.now()-LS.sT<30000){RELAY_OK=Date.now();RELAY_ERR=false;}   /* live stream is delivering: no ntfy poll needed */
+    else{
     var r=await fetch("https://ntfy.sh/"+ids.topic+"/json?poll=1&since=12h",{cache:"no-store"});
     if(!r.ok)throw new Error("net");
-    var lines=(await r.text()).trim().split("\n").filter(Boolean),last=null;
+    var lines=(await r.text()).trim().split("\n").filter(Boolean);
     for(var i=lines.length-1;i>=0;i--){var m=JSON.parse(lines[i]);if(m.event==="message"&&m.message){last=m.message;break;}}
-    if(last){S=await lvDecrypt(ids,last);RELAY_OK=Date.now();RELAY_ERR=false;try{localStorage.setItem(LV_LAST,last);}catch(e){}}
+    if(last){var o=await lvDecrypt(ids,last);if(!S||o.ts>=S.ts)S=o;RELAY_OK=Date.now();RELAY_ERR=false;try{localStorage.setItem(LV_LAST,last);}catch(e){}}
+    }
+    if(last||S){}
     else if(!S&&localStorage.getItem(LV_LAST)){S=await lvDecrypt(ids,localStorage.getItem(LV_LAST));}
     else if(!S)$("lv-why").textContent="No status from the bot in the last 12 hours. Check the link code or ask Grok Bot to start the bot.";
   }catch(e){
     if(e.message==="code"){localStorage.removeItem(LV_KEY);S=null;$("lv-linkbox").hidden=false;$("lv-msg").textContent="That link code didn't match. Check it and try again.";}
-    else{RELAY_ERR=true;$("lv-err").textContent="Can't reach the status right now. Will retry.";
+    else if(!(LS.up&&Date.now()-LS.sT<30000)){RELAY_ERR=true;$("lv-err").textContent="Can't reach the status right now. Will retry.";
       if(!S&&localStorage.getItem(LV_LAST)){try{S=await lvDecrypt(await lvIds(code),localStorage.getItem(LV_LAST));}catch(e2){}}}
   }
   render();xRefresh();
   lvTimer=setTimeout(liveRefresh,30000);
 }
+/* ===== LIVE STREAM (v22): MQTT 3.1.1 over secure WebSockets on free public brokers. Same encrypted messages, same link-code keys.
+   The bot publishes status every ~5 s (retained, so a freshly opened app gets the latest at once); ntfy is only a fallback. ===== */
+var LS_BROKERS=[{u:"wss://broker.hivemq.com:8884/mqtt",n:"HiveMQ"},{u:"wss://broker.emqx.io:8084/mqtt",n:"EMQX"},{u:"wss://public.cloud.shiftr.io",n:"shiftr.io",user:"public",pw:"public"}];
+var LS={ws:null,code:null,bi:0,up:false,tries:0,buf:new Uint8Array(0),topics:{},sT:0,xT:0,aT:0,lastRx:0,pid:1,wait:{},n:0,ping:0,watch:0,gen:0,connT:0,rT:0,cmd:null,since:0,rot:0};
+try{var lsB=+localStorage.getItem("cv-ls-broker");if(lsB>=0&&lsB<LS_BROKERS.length)LS.bi=lsB;}catch(e){}
+var lsDec=new TextDecoder();
+function lsStr(x){var b=lvEnc.encode(x),o=new Uint8Array(2+b.length);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o;}
+function lsLen(n){var o=[];do{var d=n%128;n=Math.floor(n/128);if(n)d|=128;o.push(d);}while(n);return new Uint8Array(o);}
+function lsPkt(b0,parts){var len=0;parts.forEach(function(q){len+=q.length;});var L=lsLen(len),o=new Uint8Array(1+L.length+len),i=1+L.length;o[0]=b0;o.set(L,1);parts.forEach(function(q){o.set(q,i);i+=q.length;});return o;}
+function lsSend(pk){try{if(LS.ws&&LS.ws.readyState===1){LS.ws.send(pk);return true;}}catch(e){}return false;}
+function lsSub(tp){LS.pid=LS.pid%60000+1;return lsSend(lsPkt(0x82,[new Uint8Array([LS.pid>>8,LS.pid&255]),lsStr(tp),new Uint8Array([0])]));}
+function lsPub(tp,text){return LS.up&&lsSend(lsPkt(0x30,[lsStr(tp),lvEnc.encode(text)]));}
+async function lsTopics(code){
+  var c=lvEnc.encode(lvNorm(code)),a=await lvIds(code),al=await alKeys(code),k=await chatKeys(code),T={};
+  var xt="groot-x-"+lvHex(await lvHmac(c,lvEnc.encode("xtopic"))).slice(0,24),xek=await lvHmac(c,lvEnc.encode("xenc")),xmk=await lvHmac(c,lvEnc.encode("xmac"));
+  T["cv1/"+a.topic]={k:"s",ids:a};T["cv1/"+xt]={k:"x",ek:xek,mk:xmk};T["cv1/"+al.topic]={k:"a",K:al};T["cv1/"+k.rep]={k:"r",K:k};
+  LS.cmd="cv1/"+k.cmd;return T;}
+async function lsStart(code){
+  if(!code){lsStop();return;}
+  if(LS.code===code)return;
+  lsStop();LS.code=code;LS.topics=await lsTopics(code);if(LS.code!==code)return;
+  lsConnect();
+  if(!LS.watch)LS.watch=setInterval(lsWatch,5000);
+}
+function lsStop(){LS.code=null;LS.gen++;LS.up=false;clearInterval(LS.ping);var w=LS.ws;LS.ws=null;if(w)try{w.close();}catch(e){}}
+function lsConnect(){
+  if(!LS.code||(LS.ws&&LS.ws.readyState<2))return;
+  var b=LS_BROKERS[LS.bi],gen=++LS.gen,w;
+  try{w=new WebSocket(b.u,["mqtt"]);}catch(e){lsFail(gen);return;}
+  w.binaryType="arraybuffer";LS.ws=w;LS.up=false;LS.buf=new Uint8Array(0);LS.connT=Date.now();
+  var to=setTimeout(function(){if(LS.gen===gen&&!LS.up)lsFail(gen);},7000);
+  w.onopen=function(){if(LS.gen!==gen)return;var cid="cvapp-"+lvHex(crypto.getRandomValues(new Uint8Array(6))),fl=0x02|(b.user?0xC0:0);
+    var parts=[lsStr("MQTT"),new Uint8Array([4,fl,0,60]),lsStr(cid)];if(b.user){parts.push(lsStr(b.user));parts.push(lsStr(b.pw||""));}
+    try{w.send(lsPkt(0x10,parts));}catch(e){lsFail(gen);}};
+  w.onmessage=function(ev){if(LS.gen!==gen)return;var d=new Uint8Array(ev.data),o=new Uint8Array(LS.buf.length+d.length);o.set(LS.buf);o.set(d,LS.buf.length);LS.buf=o;lsParse(gen,to);};
+  w.onclose=w.onerror=function(){if(LS.gen!==gen)return;clearTimeout(to);lsFail(gen);};
+}
+function lsFail(gen){
+  if(LS.gen!==gen)return;LS.gen++;LS.up=false;clearInterval(LS.ping);var w=LS.ws;LS.ws=null;if(w)try{w.close();}catch(e){}
+  if(!LS.code)return;
+  LS.bi=(LS.bi+1)%LS_BROKERS.length;LS.tries++;
+  var round=Math.floor((LS.tries-1)/LS_BROKERS.length),d=round<1?250:Math.min(30000,1000*Math.pow(2,Math.min(5,round)));   /* try every broker at once, then back off 2 s, 4 s ... 30 s */
+  setTimeout(function(){if(!LS.ws)lsConnect();},d);
+}
+function lsParse(gen,to){
+  while(LS.buf.length>=2){
+    var mult=1,n=0,i=1,dn=false;
+    while(i<LS.buf.length&&i<5){var d=LS.buf[i++];n+=(d&127)*mult;mult*=128;if(!(d&128)){dn=true;break;}}
+    if(!dn||LS.buf.length<i+n)return;
+    var b0=LS.buf[0],body=LS.buf.slice(i,i+n),t=b0>>4;LS.buf=LS.buf.slice(i+n);LS.lastRx=Date.now();
+    if(t===2){clearTimeout(to);if(body.length<2||body[1]!==0){lsFail(gen);return;}
+      LS.up=true;LS.tries=0;LS.since=Date.now();try{localStorage.setItem("cv-ls-broker",String(LS.bi));}catch(e){}
+      Object.keys(LS.topics).forEach(lsSub);clearInterval(LS.ping);LS.ping=setInterval(function(){if(LS.gen===gen)lsSend(new Uint8Array([0xC0,0]));},25000);}
+    else if(t===3){var tl=(body[0]<<8)|body[1],tp=lsDec.decode(body.slice(2,2+tl)),j=2+tl;if((b0>>1)&3)j+=2;lsOn(tp,lsDec.decode(body.slice(j)),!!(b0&1));}
+  }
+}
+async function lsOn(tp,msg,ret){
+  var T=LS.topics[tp];if(!T||!msg)return;LS.n++;
+  try{
+    if(T.k==="s"){var o=await lvDecrypt(T.ids,msg);if(S&&o.ts<S.ts)return;S=o;LS.sT=Date.now();RELAY_OK=Date.now();RELAY_ERR=false;try{localStorage.setItem(LV_LAST,msg);}catch(e){}lsRender();}
+    else if(T.k==="x"){var x=await unsealMsg(T.ek,T.mk,"x1.",msg);if(X&&x.ts<X.ts)return;X=x;LS.xT=Date.now();}
+    else if(T.k==="a"){AL.d=await unsealMsg(T.K.ek,T.K.mk,"a1.",msg);AL.last=Date.now();AL.err=false;LS.aT=Date.now();try{localStorage.setItem(AL_KEY,msg);}catch(e){}alPaint();}
+    else if(T.k==="r"){var r=await unsealMsg(T.K.renc,T.K.rmac,"r1.",msg),cb=LS.wait[r.rid];if(cb){delete LS.wait[r.rid];cb(r);}}
+  }catch(e){}
+}
+function lsRender(){var now=Date.now();if(now-LS.rT<700){if(!LS.rQ){LS.rQ=setTimeout(function(){LS.rQ=0;lsRender();},700-(now-LS.rT));}return;}
+  LS.rT=now;$("lv-linkbox").hidden=true;try{render();}catch(e){}}
+function lsWatch(){
+  if(!LS.code)return;
+  if(!LS.ws){lsConnect();return;}
+  var now=Date.now();
+  if(LS.up&&now-LS.lastRx>45000){lsFail(LS.gen);return;}                 /* connection went silent */
+  if(LS.up&&now-LS.since>30000&&now-LS.sT>30000&&now-LS.rot>60000){LS.rot=now;lsFail(LS.gen);}   /* connected but no bot status for 30 s: try the next broker */
+}
+function lsNudge(){if(document.hidden||!LS.code)return;if(!LS.up||Date.now()-LS.lastRx>15000){if(LS.ws)lsFail(LS.gen);else lsConnect();}}
+document.addEventListener("visibilitychange",lsNudge);window.addEventListener("online",lsNudge);window.addEventListener("pageshow",lsNudge);
+function lsWaitStatus(ms){return new Promise(function(res){var t0=Date.now();(function chk(){if(LS.sT||Date.now()-t0>ms)res(!!LS.sT);else setTimeout(chk,150);})();});}
+/* send one sealed command over the live stream; resolves to the reply, null on timeout, undefined if the stream is not connected */
+function lsAsk(sealed,n,ms){return new Promise(function(res){
+  if(!LS.up||!LS.cmd){res(undefined);return;}
+  var done=false,t=setTimeout(function(){if(done)return;done=true;delete LS.wait[n];res(null);},ms);
+  LS.wait[n]=function(r){if(done)return;done=true;clearTimeout(t);res(r);};
+  if(!lsPub(LS.cmd,sealed)){done=true;clearTimeout(t);delete LS.wait[n];res(undefined);}});}
+function lsAgeTxt(){if(!S)return "";var age=Math.max(0,Date.now()/1000-S.ts),live=LS.up&&age<30;
+  return (live?"\u25CF LIVE · ":"")+"Updated "+(age<90?Math.round(age)+"s ago":age<5400?Math.round(age/60)+" min ago":Math.round(age/3600)+" h ago")+(stDelayed()?" · updates delayed":"");}
+function lsTick(){var e=$("lv-age");if(e&&S)e.textContent=lsAgeTxt();var b=$("lspill");if(b){var on=!!(LS.up&&S&&Date.now()/1000-S.ts<30),ag=S?Math.max(0,Math.round(Date.now()/1000-S.ts)):null;
+  b.className="pill"+(on?" live":"");b.textContent=!localStorage.getItem(LV_KEY)?"NOT LINKED":on?"BOT DATA LIVE · "+ag+"s":(LS.up?"BOT DATA · "+(ag!=null?(ag<90?ag+"s":Math.round(ag/60)+"m")+" old":"waiting"):"BOT DATA · connecting");
+  b.title=on?"Live stream connected ("+LS_BROKERS[LS.bi].n+"), updates every few seconds":"Live stream connecting";}}
 $("lv-save").onclick=function(){var c=lvNorm($("lv-code").value);if(c.length<20){$("lv-msg").textContent="The code has 20 letters and numbers.";return;}localStorage.setItem(LV_KEY,c);$("lv-msg").textContent="";liveRefresh();};
-$("lv-unlink").onclick=function(){localStorage.removeItem(LV_KEY);$("lv-code").value="";$("link-state").textContent="This device is not linked.";liveRefresh();};
+$("lv-unlink").onclick=function(){localStorage.removeItem(LV_KEY);lsStop();$("lv-code").value="";$("link-state").textContent="This device is not linked.";liveRefresh();};
 /*CHAT-CRYPTO-START*/
 var CK_KEY="groot-control-code",CHAT_KEY="cv-chat-v1";
 async function chatKeys(code){var c=lvEnc.encode(lvNorm(code)),H=async function(l){return lvHmac(c,lvEnc.encode(l));};
@@ -1001,10 +1095,11 @@ async function chatSend(text,resend){
   try{
     var K=await chatKeys(code),n=lvHex(crypto.getRandomValues(new Uint8Array(16))),t=Date.now(),obj={n:n,t:t,text:text},cc=localStorage.getItem(CK_KEY);
     if(cc)obj.ctl=await ctlProof(cc,n,t,text);
-    var pr=await fetch("https://ntfy.sh/"+K.cmd,{method:"POST",body:await sealMsg(K.cenc,K.cmac,"c1.",obj)});
-    if(!pr.ok)throw new Error("send");
-    var rep=null,since="2m";
-    for(var i=0;i<26&&!rep;i++){
+    var sealed=await sealMsg(K.cenc,K.cmac,"c1.",obj),rep=null,since="2m",lr=await lsAsk(sealed,n,100000),viaLive=lr!==undefined;
+    if(lr)rep=lr;
+    if(!viaLive){var pr=await fetch("https://ntfy.sh/"+K.cmd,{method:"POST",body:sealed});
+    if(!pr.ok)throw new Error("send");}
+    for(var i=0;i<26&&!rep&&!viaLive;i++){
       await new Promise(function(r){setTimeout(r,i<8?2500:5000);});
       var r=await fetch("https://ntfy.sh/"+K.rep+"/json?poll=1&since="+since,{cache:"no-store"});
       if(r.status===429){continue;}
@@ -1018,7 +1113,7 @@ async function chatSend(text,resend){
       chatHist.push({who:"bot",text:rep.text,t:Date.now(),err:rep.ok===false&&!rep.need_ctl});
       if(rep.need_ctl){if(rep.bad_ctl)localStorage.removeItem(CK_KEY);$("ctl-msg").textContent=rep.bad_ctl?"That control code didn't match. Enter it again.":"Enter your control code (the second line in your CryptoVerse Live code file). It is saved on this device only.";$("ctlbox").hidden=false;}
       else $("ctlbox").hidden=true;
-      if(rep.changed)setTimeout(liveRefresh,25000);
+      if(rep.changed&&!LS.up)setTimeout(liveRefresh,25000);
     }
   }catch(e){
     chatHist.splice(chatHist.indexOf(wait),1);chatHist.push({who:"bot",text:"Couldn't reach the relay. Check your internet and try again.",t:Date.now(),err:true});
@@ -1046,7 +1141,7 @@ function paintBots(){
   mpb.textContent=ownPaused("master")?"Resume all":"Pause all";mpb.disabled=!linked||ownOff("master");
   mpw.classList.toggle("on",linked&&!ownOff("master"));mpw.disabled=!linked;$("m-powerl").textContent=linked&&!ownOff("master")?"MASTER ON":"MASTER OFF";
   var tc=S&&S.total_cap?money(S.total_cap):"$1,000",age=linked?Math.max(0,Math.round(Date.now()/1000-S.ts)):0;
-  $("bots-sub").textContent=linked?("Each bot has its own "+(S.cap?money(S.cap):"$250")+" cap ("+tc+" total). One shared daily stop of "+(S.daily_stop?money(S.daily_stop):"$150")+" for all four. Status "+(age<90?"just now":Math.round(age/60)+" min ago")+(fresh?(stDelayed()?DELAY_TXT:""):" · BOT OFFLINE")):"Link your account (Account tab) to see and control the bots.";
+  $("bots-sub").textContent=linked?("Each bot has its own "+(S.cap?money(S.cap):"$250")+" cap ("+tc+" total). One shared daily stop of "+(S.daily_stop?money(S.daily_stop):"$150")+" for all four. Status "+(LS.up&&age<30?"live":age<90?"just now":Math.round(age/60)+" min ago")+(fresh?(stDelayed()?DELAY_TXT:""):" · BOT OFFLINE")):"Link your account (Account tab) to see and control the bots.";
   var out="";
   BORD.forEach(function(k){
     var r=linked&&S.bots&&S.bots[k]||null,mode=linked&&fresh&&r?modeOf(k):"na",pend=pendActive(k)?" …":"";
@@ -1069,7 +1164,10 @@ async function relayAsk(text){
   var code=localStorage.getItem(LV_KEY);if(!code)return {err:"Link your account first (Account tab)."};
   var K=await chatKeys(code),n=lvHex(crypto.getRandomValues(new Uint8Array(16))),t=Date.now(),obj={n:n,t:t,text:text},cc=localStorage.getItem(CK_KEY);
   if(cc)obj.ctl=await ctlProof(cc,n,t,text);
-  var pr=await fetch("https://ntfy.sh/"+K.cmd,{method:"POST",body:await sealMsg(K.cenc,K.cmac,"c1.",obj)});
+  var sealed=await sealMsg(K.cenc,K.cmac,"c1.",obj),lr=await lsAsk(sealed,n,100000);
+  if(lr)return {rep:lr};
+  if(lr===null)return {err:"No answer from the bot. Make sure the Mac is on and the bot is running."};
+  var pr=await fetch("https://ntfy.sh/"+K.cmd,{method:"POST",body:sealed});
   if(!pr.ok)return {err:"Couldn't reach the relay. Check your internet."};
   var since="2m";
   for(var i=0;i<26;i++){
@@ -1095,7 +1193,7 @@ async function botAct(k,act,confirmed){
     var doPause=!ownPaused(k);
     cmd=k==="master"?(doPause?"pause":"resume"):((doPause?"pause ":"resume ")+say);pend.paused=doPause;
   }
-  PENDACT=[k,act];botBusy=true;botMsg("Sending to the bot… (can take up to 30 seconds)");
+  PENDACT=[k,act];botBusy=true;botMsg(LS.up?"Sending to the bot…":"Sending to the bot… (can take up to 30 seconds)");
   var res;try{res=await relayAsk(cmd);}catch(e){res={err:"Couldn't reach the relay."};}
   botBusy=false;
   if(res.err){botMsg(res.err,true);return;}
@@ -1129,7 +1227,7 @@ function agoMs(ms){var s=Math.max(0,(Date.now()-ms)/1000);return s<90?"just now"
 function sgn(x){return (x>=0?"+":"-")+"$"+Math.abs(x).toFixed(2);}
 /* --- relayed extras (news feed, smart-money detail, P&L history) --- */
 async function xRefresh(){
-  if(Date.now()-xLast<240000)return;var code=localStorage.getItem(LV_KEY);if(!code)return;xLast=Date.now();
+  if(Date.now()-xLast<240000)return;var code=localStorage.getItem(LV_KEY);if(!code)return;if(LS.up&&Date.now()-LS.xT<300000)return;if(LS.code&&!LS.xT&&Date.now()-LS.connT<15000){xLast=Date.now()-200000;return;}xLast=Date.now();
   try{
     var c=lvEnc.encode(lvNorm(code)),topic="groot-x-"+lvHex(await lvHmac(c,lvEnc.encode("xtopic"))).slice(0,24),ek=await lvHmac(c,lvEnc.encode("xenc")),mk=await lvHmac(c,lvEnc.encode("xmac"));
     var r=await fetch("https://ntfy.sh/"+topic+"/json?poll=1&since=12h",{cache:"no-store"});if(!r.ok)throw new Error("net");
@@ -1263,7 +1361,8 @@ function paintHealth(){
     row("Crypto.com connection",S.api==="ok"?"OK":"PROBLEM",S.api==="ok"?"ok":"bad");
     row("Master switch",(S.mode||"running").toUpperCase(),S.mode==="off"?"bad":S.mode==="paused"?"warn":"ok");
     row("Side-panel data",X?agoMs(X.ts*1000):"waiting",X&&Date.now()/1000-X.ts<5400?"ok":"warn");}
-  row("Relay (ntfy)",RELAY_ERR?"PROBLEM":(RELAY_OK?"OK · checked "+agoMs(RELAY_OK):"checking"),RELAY_ERR?"bad":RELAY_OK?"ok":"warn");
+  row("Live stream",LS.up?"LIVE · "+LS_BROKERS[LS.bi].n+(LS.sT?" · last "+Math.round((Date.now()-LS.sT)/1000)+"s ago":""):(LS.code?"connecting…":"not linked"),LS.up&&Date.now()-LS.sT<20000?"ok":LS.up||LS.code?"warn":"bad");
+  row("Backup relay (ntfy)",LS.up&&Date.now()-LS.sT<30000?"standby (not needed)":RELAY_ERR?"PROBLEM":(RELAY_OK?"OK · checked "+agoMs(RELAY_OK):"checking"),LS.up?"ok":RELAY_ERR?"bad":RELAY_OK?"ok":"warn");
   row("Live prices",(typeof lastOk!=="undefined"&&lastOk&&Date.now()-lastOk<60000)?"OK":"stale",(typeof lastOk!=="undefined"&&lastOk&&Date.now()-lastOk<60000)?"ok":"warn");
   $("health-box").className="";$("health-box").innerHTML=rows.join("");
 }
@@ -1438,11 +1537,13 @@ function wsPaint(){WSX.paintQ=0;
     var lp=$("livepill");if(lp)lp.classList.add("on");$("livestat").innerHTML="Live · "+new Date(lastOk).toLocaleTimeString()+" · websocket";}catch(e){}}
 function wsWatch(){if(WSX.ws&&Date.now()-WSX.last>45000){try{WSX.ws.close();}catch(e){}if(WSX.ws){WSX.ws=null;WSX.open=false;wsRetry();}}else if(!WSX.ws&&WSX.tries===0)wsConnect();}
 document.addEventListener("visibilitychange",function(){if(!document.hidden){if(!WSX.ws)wsConnect();wsSync();}});
-setTimeout(function(){wsConnect();setInterval(wsWatch,5000);setInterval(wsSync,3000);buildCharts();loadPairs();loadSparks();loadFng();loadGlobal();paintSide();setInterval(loadSparks,300000);setInterval(loadFng,3600000);setInterval(loadGlobal,900000);setInterval(function(){paintCal();paintHealth();},1000);},0);
+setTimeout(function(){wsConnect();setInterval(wsWatch,5000);setInterval(wsSync,3000);buildCharts();loadPairs();loadSparks();loadFng();loadGlobal();paintSide();setInterval(loadSparks,300000);setInterval(loadFng,3600000);setInterval(loadGlobal,900000);setInterval(function(){paintCal();paintHealth();lsTick();},1000);},0);
 /* ===== PRACTICE VIEW (v21): Live / Practice switch. Practice fills the main panels from S.paper (pretend money). Read-only: no buttons that trade or change settings. ===== */
-var PV_KEY="cv-view-v1",PVM=false,PVSTART=1000,PVB={T:"trend",S:"scalper",N:"news",M:"smart",U:"manual"},PVTXT=null;
+var PV_KEY="cv-view-v1",PVM=false,PVB={T:"trend",S:"scalper",N:"news",M:"smart",U:"manual"},PVTXT=null;
 try{PVM=localStorage.getItem(PV_KEY)==="practice";}catch(e){}
 window.__pvErr=0;
+function pvStart(){var P=S&&S.paper,v=P&&+(P.start_cash!=null?P.start_cash:P.start);return v>0?v:10000;}
+function pvStop(){var P=S&&S.paper,v=P&&+P.daily_stop;return v>0?v:10000;}
 function pvErr(e){window.__pvErr++;try{console.warn("practice view",e&&e.message);}catch(x){}}
 function pvf(x){return x==null||!isFinite(x)?"—":fp(x);}
 function pvMsg(){return !S?"Link your account (Account tab) to see the practice view.":"Practice run isn't reporting yet.";}
@@ -1460,7 +1561,7 @@ function pvModel(){
   var bots={};["T","S","N","M","U"].forEach(function(L){if(L==="U"&&!(P.b&&P.b.U))return;var r=P.b&&P.b[L]||[0,0,0,0],k=PVB[L],net=r[0]+(adj[L]||0),lt=null;
     for(var i=trades.length-1;i>=0;i--)if(trades[i].bot===k){lt=trades[i];break;}
     bots[k]={day_pnl:net,total_pnl:net,n_trades:r[1],won:r[2],n_pos:r[3],last:lt?{t:lt.t,x:lt.coin+" SELL "+sg(lt.pnl)}:null};});
-  return {P:P,pos:pos,trades:trades,total:total,realized:realized,bal:PVSTART+total,n:P.n||0,w:P.w||0,bots:bots,on:!!P.on,anyLive:anyLive,end:P.end||0};
+  return {P:P,pos:pos,trades:trades,total:total,realized:realized,bal:pvStart()+total,n:P.n||0,w:P.w||0,bots:bots,on:!!P.on,anyLive:anyLive,end:P.end||0};
 }
 function pvPts(M){
   var now=Date.now()/1000;if(!M)return [];
@@ -1480,8 +1581,9 @@ function pvChrome(){
   var T=pvText(),on=PVM;
   document.documentElement.classList.toggle("pvmode",on);
   document.querySelector(".tb-title").textContent=on?"cryptoverse — PRACTICE VIEW (pretend money)":T.title;
-  document.querySelector("h1+.sub").textContent=on?"PRACTICE · PRETEND $1,000 · NOT REAL MONEY":T.sub;
-  document.querySelector(".banner").textContent=on?"PRACTICE VIEW - NOT REAL MONEY. These numbers come from the practice run (pretend $1,000), not your Crypto.com account. Nothing here can place an order.":T.banner;
+  var amt=money(pvStart()).replace(/\.00$/,"");$("vsw-pvamt").textContent="pretend "+amt;
+  document.querySelector("h1+.sub").textContent=on?"PRACTICE · PRETEND "+amt+" · NOT REAL MONEY":T.sub;
+  document.querySelector(".banner").textContent=on?"PRACTICE VIEW - NOT REAL MONEY. These numbers come from the practice run (pretend "+amt+"), not your Crypto.com account. Nothing here can place an order.":T.banner;
   document.querySelector(".hero span").textContent=on?"PRACTICE BALANCE":T.hero;
   document.querySelector("#bot-trading").parentNode.querySelector(".k").textContent=on?"Practice run":T.live;
   document.querySelector(".loghead h2").textContent=on?"tail -f practice-trades.log":T.prompt;
@@ -1531,7 +1633,7 @@ function pvRender(){
   var pos=M.pos,trades=M.trades;
   $("eq").textContent=money(M.bal);$("traden").textContent=String(M.n);$("winsn").textContent=String(M.w);$("lossn").textContent=String(Math.max(0,M.n-M.w));
   setV("c-day",signedMoney(M.total),M.total<0?"down":"");
-  setV("c-daily",S&&S.daily_stop?money(S.daily_stop):"—");
+  setV("c-daily",money(pvStop()));
   setV("c-open",String(pos.length));
   var last=trades.length?trades[trades.length-1]:null,ls2=$("lastsell");
   if(last){ls2.textContent=last.coin+" "+last.side+" "+sg(last.pnl);ls2.className="v"+(last.pnl<0?" down":"");}else{ls2.textContent="—";ls2.className="v dim";}
@@ -1557,7 +1659,7 @@ function pvSide(){
   if(!M){["meter-box","pos-box","tl-box","bars-box"].forEach(function(id){var e=$(id);e.className=id==="tl-box"?"tlbox dim":"dim";e.innerHTML=msg;});return;}
   /* daily loss meter + P&L by bot: reuse the live painters on a practice copy of the status */
   var S0=S,bots={};BORD.forEach(function(k){bots[k]=M.bots[k];});
-  try{S=Object.assign({},S0,{day_pnl:M.total,halted:false,bots:bots});paintMeter();paintBars();}finally{S=S0;}
+  try{S=Object.assign({},S0,{day_pnl:M.total,halted:false,bots:bots,daily_stop:pvStop()});paintMeter();paintBars();}finally{S=S0;}
   $("bars-box").insertAdjacentHTML("beforeend","<div class='dim tiny'>Practice run is one day, so \"today\" and \"since start\" match.</div>");
   /* open positions */
   pvPanel("pos-box",M.pos.length?M.pos.map(function(p){
@@ -1570,7 +1672,7 @@ function pvSide(){
 function pvBots(){
   var M=pvModel(),mp=$("m-pill");mp.className="spill pv";$("m-pilltxt").textContent=M?(M.on?"PRACTICE RUN":"PRACTICE ENDED"):"NO DATA";
   var age=S?Math.max(0,Math.round(Date.now()/1000-S.ts)):0;
-  $("bots-sub").textContent=M?("Practice run, pretend "+money(PVSTART)+". Same four bots, same "+(S.cap?money(S.cap):"$250")+" cap and "+(S.daily_stop?money(S.daily_stop):"$150")+" daily stop as live. Fees: real 0.50% per side. Status "+(age<90?"just now":Math.round(age/60)+" min ago")+(M.on?"":" · new entries closed, finishing open trades")):pvMsg();
+  $("bots-sub").textContent=M?("Practice run, pretend "+money(pvStart())+". Same four bots, practice daily loss limit "+money(pvStop())+", no trade limits. Fees: real 0.50% per side. Status "+(LS.up&&age<30?"live":age<90?"just now":Math.round(age/60)+" min ago")+(M.on?"":" · new entries closed, finishing open trades")):pvMsg();
   var out="";
   BORD.concat(M&&M.bots.manual?["manual"]:[]).forEach(function(k){var r=M&&M.bots[k];
     var pos=M?M.pos.filter(function(p){return p.bot===k;}):[];
@@ -1603,6 +1705,7 @@ async function alKeys(code){var c=lvEnc.encode(lvNorm(code)),H=async function(l)
   return {topic:"groot-a-"+lvHex(await H("atopic")).slice(0,24),ek:await H("aenc"),mk:await H("amac")};}
 async function alRefresh(){
   if(AL.busy)return;var code=localStorage.getItem(LV_KEY);if(!code){AL.d=null;alPaint();return;}
+  if(LS.up&&Date.now()-LS.aT<900000){alPaint();return;}
   AL.busy=true;
   try{
     var K=await alKeys(code),last=null;
@@ -1631,7 +1734,7 @@ function alPaint(){
     return "<div class='alrow'><span class='ac'>"+esc(x.c)+(x.b?" <span class='ntag' style='color:var(--c)'>BOT COIN</span>":"")+"</span><span class='ax'>"+(up?"&#9650; up":"&#9660; down")+(isFinite(x.x)&&x.x>0?" · "+fp(x.x):"")+(m!=null?" · in "+m+" min":"")+(x.h?" · &#128241;":"")+"</span><span class='ap "+(up?"up":"down")+"'>"+(up?"+":"")+(+x.p).toFixed(1)+"%</span><span></span><span></span><span class='at'>"+(x.t?agoMs(x.t*1000):"")+"</span></div>";}).join(""):"<div class='dim'>No big moves right now.</div>";
   b.innerHTML=h;
 }
-setTimeout(function(){alRefresh();setInterval(function(){if(!document.hidden)alRefresh();},90000);setInterval(alPaint,30000);},1500);
+setTimeout(function(){alRefresh();setInterval(function(){if(!document.hidden)alRefresh();},90000);setInterval(alPaint,30000);},6000);
 
 /* ===== TRADE panel (v21): manual buy/sell through the bot's encrypted command channel, control code required. SPEC-ADAPTER: command text/reply fields follow /workspace/manual-trade-spec.md ===== */
 var MT={side:"buy",mode:null,q:null,busy:false,pend:null};
@@ -1676,7 +1779,7 @@ function mtParams(){
 }
 async function mtAsk(kind,p){
   if(!localStorage.getItem(LV_KEY)){mtMsg("Link your account first (Account tab).","bad");return null;}
-  MT.busy=true;mtPaint();mtMsg("Asking the bot… (can take up to 30 seconds)");
+  MT.busy=true;mtPaint();mtMsg(LS.up?"Asking the bot…":"Asking the bot… (can take up to 30 seconds)");
   var res;try{res=await relayAsk(mtCmd(kind,p));}catch(e){res={err:"Couldn't reach the relay."};}
   MT.busy=false;mtPaint();
   if(res.err){mtMsg(res.err,"bad");return null;}
