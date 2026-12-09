@@ -393,6 +393,52 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
 #win-banner{position:fixed;left:50%;top:18%;transform:translate(-50%,-20px) scale(.8);z-index:9999;padding:14px 30px;border-radius:14px;font-size:30px;font-weight:800;letter-spacing:2px;color:#04140a;background:linear-gradient(180deg,#7dffab,#3dff7a);box-shadow:0 0 40px rgba(61,255,122,.8),0 0 0 2px #b9ffd0;opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.2,1.4,.4,1);text-align:center;white-space:nowrap}
 #win-banner.show{opacity:1;transform:translate(-50%,0) scale(1)}
 #win-banner small{display:block;font-size:11px;letter-spacing:3px;font-weight:600;opacity:.8}
+/* ---- Live / Practice view switch (v21) ---- */
+:root{--pv:#c09bff}
+.vsw{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:8px 12px;background:#06100b;border-bottom:1px solid rgba(61,255,122,.15)}
+.vsw .vlab{font-size:10px;letter-spacing:1.5px;color:var(--dim)}
+.vsw .vseg{display:flex;border:1px solid var(--g2);border-radius:10px;overflow:hidden}
+.vsw .vseg button{border:0;border-radius:0;min-height:44px;padding:6px 16px;background:transparent;color:var(--dim);font-weight:700;letter-spacing:1px;box-shadow:none;line-height:1.15;text-align:center}
+.vsw .vseg button small{display:block;font-size:9px;font-weight:400;letter-spacing:.4px;opacity:.9}
+.vsw .vseg button[data-v=live].on{background:var(--g);color:#021006}
+.vsw .vseg button[data-v=practice].on{background:var(--pv);color:#14002e}
+.vsw .vhint{font-size:10px;color:var(--dim);letter-spacing:.3px;flex:1;min-width:150px}
+.pill.pv{border-color:var(--pv);color:var(--pv);background:rgba(192,155,255,.1)}
+.pvtag{display:none}
+.pvmode .pvtag{display:block;font-size:9.5px;letter-spacing:.08em;font-weight:700;color:var(--pv);border:1px dashed var(--pv);border-radius:6px;padding:3px 6px;margin:6px 0;text-align:center;background:rgba(192,155,255,.10)}
+.pvmode .card .pvtag{font-size:8px;margin:0 0 4px;padding:1px 4px}
+.pvmode .banner{background:#170a2c;border-bottom-color:var(--pv);color:var(--pv)}
+.pvmode .shell{border-color:rgba(192,155,255,.55);box-shadow:0 0 0 1px #000,0 0 40px rgba(192,155,255,.12),0 16px 40px rgba(0,0,0,.6)}
+.pvmode .titlebar{background:#0d0818}
+.pvmode .tb-title,.pvmode h1+.sub{color:var(--pv)}
+.pvmode .pvp{border-color:rgba(192,155,255,.6)!important;background:linear-gradient(rgba(192,155,255,.09),rgba(192,155,255,.09)),var(--panel)!important}
+.pvmode #eq{color:var(--pv)}
+.pvmode #eq-seg,.pvmode #m-pause,.pvmode #m-power{display:none!important}
+.spill.pv{color:var(--pv);background:rgba(192,155,255,.1);box-shadow:0 0 12px rgba(192,155,255,.4)}
+.bcard.pv{border-color:rgba(192,155,255,.55);box-shadow:0 0 14px rgba(192,155,255,.14)}
+.pvmode .bc-stats b{color:var(--pv)}.pvmode .bc-stats b.down{color:var(--red)}
+/* ---- Price alerts + Trade panel (v21) ---- */
+.alrow{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline;padding:5px 0;border-bottom:1px solid rgba(61,255,122,.1);font-size:11px}
+.alrow .ac{color:var(--c);font-weight:700}.alrow .ap{text-align:right;font-weight:700}.alrow .ap.up{color:var(--g)}.alrow .ap.down{color:var(--red)}
+.alrow .ax{color:var(--dim);font-size:10px}.alrow .at{color:var(--dim);font-size:10px;text-align:right}
+#al-box{max-height:260px;overflow:auto;padding-right:4px}
+.mt{display:flex;flex-direction:column;gap:8px}
+.mt .mtrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mt select,.mt input[type=number],.mt input[type=text]{min-height:44px;font-size:14px}
+.mt input[type=number]{width:130px}
+.mt .mtside{display:flex;border:1px solid var(--g2);border-radius:8px;overflow:hidden}
+.mt .mtside button{border:0;border-radius:0;min-height:44px;min-width:78px;font-weight:700;background:transparent;color:var(--dim)}
+.mt .mtside button.on[data-s=buy]{background:var(--g);color:#021006}.mt .mtside button.on[data-s=sell]{background:var(--red);color:#1a0003}
+.mt label{color:var(--dim);font-size:11px;display:flex;align-items:center;gap:6px}
+.mt .mtmode{font-size:11px;font-weight:700;letter-spacing:.6px;padding:4px 8px;border-radius:6px;text-align:center}
+.mt .mtmode.live{color:#1a0003;background:var(--red)}.mt .mtmode.prac{color:#14002e;background:var(--pv)}
+.mt .mtq{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:rgba(0,0,0,.25)}
+.mt .mtbig{border:2px solid var(--red);border-radius:10px;padding:12px;background:rgba(255,77,94,.10);font-size:14px;line-height:1.4}
+.mt .mtbig.prac{border-color:var(--pv);background:rgba(192,155,255,.12)}
+.mt .mtbig h3{margin:0 0 6px;font-size:16px;letter-spacing:.5px}
+.mt .mtbig button.go{width:100%;min-height:52px;font-size:15px;font-weight:700;margin-top:8px;background:var(--red);color:#1a0003;border-color:var(--red)}
+.mt .mtbig.prac button.go{background:var(--pv);color:#14002e;border-color:var(--pv)}
+.mt .mtres{font-size:12px;padding:6px 8px;border-radius:6px;border:1px solid var(--line)}.mt .mtres.bad{border-color:var(--red);color:var(--red)}.mt .mtres.ok{border-color:var(--g);color:var(--g)}
 </style></head><body>
 <div class="shell">
   <div class="titlebar">
@@ -400,10 +446,11 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
     <div class="tb-title">cryptoverse — live</div>
     <div class="pills">
             <button type="button" class="snd-btn" id="snd-tog" aria-pressed="true" title="Winning-trade sound on/off">&#128276; Sound ON</button><button type="button" class="snd-btn" id="snd-test" title="Play the win sound">Test</button>
-            <span class="pill live"><span class="dot" id="livepill"></span>LIVE</span>
+            <span class="pill live" id="modepill"><span class="dot" id="livepill"></span><span id="modepilltxt">LIVE</span></span>
     </div>
   </div>
   <div class="banner">LIVE ACCOUNT - CRYPTO.COM. Trading is done by the CryptoVerse live bot on your Mac. This app only shows the account. Not financial advice. Most simple bots lose money.</div>
+  <div class="vsw" id="vsw"><span class="vlab">VIEW</span><div class="vseg" role="group" aria-label="Choose Live or Practice view"><button type="button" id="vsw-live" data-v="live" class="on" aria-pressed="true">LIVE<small>real account</small></button><button type="button" id="vsw-practice" data-v="practice" aria-pressed="false">PRACTICE<small>pretend $1,000</small></button></div><span class="vhint" id="vsw-hint">Showing your real Crypto.com account.</span></div>
   <div class="ticker-wrap"><div class="ticker-track" id="ticker"></div></div>
 
   <div class="header">
@@ -516,12 +563,27 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
         </div>
       </div>
 
+      <div class="block glass mt" id="trade">
+        <h2>Trade</h2>
+        <div class="mtmode live" id="mt-mode">LIVE - REAL MONEY</div>
+        <div id="mt-box" class="mt">
+          <div class="mtrow"><select id="mt-coin" aria-label="Coin"></select><div class="mtside" id="mt-side"><button type="button" data-s="buy" class="on">BUY</button><button type="button" data-s="sell">SELL</button></div></div>
+          <div class="mtrow"><input type="number" id="mt-usd" min="1" step="1" inputmode="decimal" placeholder="$ amount" aria-label="Dollar amount"><label id="mt-all-wrap" hidden><input type="checkbox" id="mt-all"> Sell all</label><button type="button" class="primary" id="mt-quote-btn">Get quote</button></div>
+          <div class="mtq" id="mt-quote" hidden></div>
+          <div class="mtbig" id="mt-confirm" hidden></div>
+          <div class="mtres" id="mt-res" hidden></div>
+          <div class="ctlprompt" id="mt-ctl" hidden><p id="mt-ctl-msg"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="mt-ctl-code" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" id="mt-ctl-save">Save and continue</button></div></div>
+          <div class="dim tiny">You get a quote first, then a big confirm step. Needs your control code. Live view = real Crypto.com orders. Practice view = pretend money only.</div>
+        </div>
+      </div>
+
       <div class="scanwrap glass">
         <h2 style="margin:0 0 6px;font-size:10px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase">Coin scanner</h2>
         <table><thead><tr><th>Coin</th><th>Price</th><th>Trend</th><th>RSI</th><th>Vol</th><th>Verdict</th></tr></thead><tbody id="scan-body"></tbody></table>
       </div>
     </div>
     <div class="col col-right" id="col-right">
+      <section class="glass pnl" data-p="alerts"><h2 class="ph"><span>Price alerts &middot; 5%+ in 1h</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="al-box" class="dim">loading...</div></div></section>
       <section class="glass pnl" data-p="eq"><h2 class="ph"><span>Equity &amp; P&amp;L</span><i class="chev">&#9662;</i></h2><div class="pb"><div class="seg" id="eq-seg"><button type="button" data-r="today" class="on">Today</button><button type="button" data-r="7d">7d</button><button type="button" data-r="all">All</button></div><div id="eq-head" class="eqhead"></div><canvas id="eq-canvas" class="eqc"></canvas></div></section>
       <section class="glass pnl" data-p="meter"><h2 class="ph"><span>Daily loss meter</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="meter-box" class="dim">waiting for the bot...</div></div></section>
       <section class="glass pnl" data-p="pos"><h2 class="ph"><span>Open positions</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="pos-box" class="dim">none</div></div></section>
@@ -748,7 +810,7 @@ function render(){
   else $("sesslog").innerHTML=lines.map(function(t){var k=t.side==="BUY"?"buy":"sell";
     return "<div class='row'><span class='ts'>"+ts(t.t*1000)+"</span><span class='tag "+k+"'>"+esc(t.side)+"</span>"+(t.bot&&BN[t.bot]?"<span class='dim'>["+esc(BN[t.bot])+"]</span> ":"")+"<span>"+esc(t.coin)+" "+esc(t.q!=null?t.q:"")+" @ "+fp(t.price)+" ("+money(t.usd)+")"+(t.pnl!=null?" "+signedMoney(t.pnl):"")+(t.why?" · "+esc(t.why):"")+"</span></div>";}).join("");
   $("logcount").textContent=lines.length+" lines";
-  paintAccount();paintHistory();paintBots();paintSide();chartsOverlay();winCheck();
+  paintAccount();paintHistory();if(!PVM)paintBots();paintSide();chartsOverlay();pvAfter();winCheck();
 }
 async function tick(){
   var ok=0;
@@ -965,7 +1027,7 @@ async function chatSend(text,resend){
 }
 
 /* ---- BOT CARDS + MASTER CONTROLS (use the same authenticated Talk commands) ---- */
-var BN={trend:"Trend",scalper:"Scalper",news:"News & Mood",smart:"Smart Money"};
+var BN={trend:"Trend",scalper:"Scalper",news:"News & Mood",smart:"Smart Money",manual:"Manual"};
 var BSUB={trend:"1h + 4h swing trades",scalper:"1-5 min quick trades",news:"news, mood, outside signals",smart:"top-trader lean"};
 var BSAY={trend:"trend bot",scalper:"scalper bot",news:"news bot",smart:"smart money bot"};
 var BORD=["trend","scalper","news","smart"];
@@ -1058,7 +1120,7 @@ var X=null,xLast=0,RELAY_OK=0,RELAY_ERR=false;
 var CHEV_KEY="cv-collapsed-v1",collapsedP={};
 try{collapsedP=JSON.parse(localStorage.getItem(CHEV_KEY)||"{}");}catch(e){collapsedP={};}
 (function(){
-  var narrow=window.innerWidth<1200,keep={tiles:1,meter:1,pos:1,paper:1};
+  var narrow=window.innerWidth<1200,keep={tiles:1,meter:1,pos:1,paper:1,alerts:1};
   document.querySelectorAll(".pnl[data-p]").forEach(function(p){var id=p.getAttribute("data-p"),c=collapsedP[id];if(c===undefined)c=narrow&&!keep[id];p.classList.toggle("collapsed",!!c);});
   document.addEventListener("click",function(e){var ph=e.target.closest&&e.target.closest(".pnl .ph");if(!ph)return;var p=ph.parentNode,id=p.getAttribute("data-p"),c=!p.classList.contains("collapsed");
     p.classList.toggle("collapsed",c);collapsedP[id]=c;try{localStorage.setItem(CHEV_KEY,JSON.stringify(collapsedP));}catch(er){}if(id==="eq")paintEquity();});
@@ -1139,14 +1201,14 @@ function paintEquity(){
   var cv=$("eq-canvas");if(!cv||!cv.offsetParent)return;
   var w=cv.clientWidth,hh=cv.clientHeight,dpr=window.devicePixelRatio||1;cv.width=Math.max(1,w*dpr);cv.height=Math.max(1,hh*dpr);
   var g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,hh);
-  var pts=eqPoints(),head="",bal=S&&S.bal?money(S.bal.total):"—";
-  if(EQR==="today"&&pts.length){var b0=pts[0][1];pts=pts.map(function(p){return [p[0],p[1]-b0];});}
-  var last=pts.length?pts[pts.length-1][1]:0,pnl=EQR==="today"&&S?(S.day_pnl||0):last;
-  head="<span>Balance <b>"+bal+"</b></span><span>"+({today:"Today",
-    "7d":"7 days",all:"Since start"}[EQR])+" <b class='"+(pnl<0?"down":"up")+"'>"+signedMoney(pnl)+"</b></span>";
+  var eqr=PVM?"today":EQR,M0=PVM?pvModel():null,pts=PVM?pvPts(M0):eqPoints(),head="",bal=PVM?(M0?money(M0.bal):"—"):(S&&S.bal?money(S.bal.total):"—");
+  if(eqr==="today"&&pts.length){var b0=pts[0][1];pts=pts.map(function(p){return [p[0],p[1]-b0];});}
+  var last=pts.length?pts[pts.length-1][1]:0,pnl=PVM?(M0?M0.total:0):(eqr==="today"&&S?(S.day_pnl||0):last);
+  head="<span>"+(PVM?"Practice balance":"Balance")+" <b>"+bal+"</b></span><span>"+({today:"Today",
+    "7d":"7 days",all:"Since start"}[eqr])+" <b class='"+(pnl<0?"down":"up")+"'>"+signedMoney(pnl)+"</b></span>";
   $("eq-head").innerHTML=head;
   g.font="10px ui-monospace,Menlo,monospace";
-  if(pts.length<2){g.strokeStyle="rgba(122,168,140,.5)";g.setLineDash([4,4]);g.beginPath();g.moveTo(0,hh/2);g.lineTo(w,hh/2);g.stroke();g.setLineDash([]);g.fillStyle="#7aa88c";g.fillText(S?"Collecting P&L history (one point every 5 minutes)":"Link your account to see the P&L chart",6,hh/2-8);return;}
+  if(pts.length<2){g.strokeStyle="rgba(122,168,140,.5)";g.setLineDash([4,4]);g.beginPath();g.moveTo(0,hh/2);g.lineTo(w,hh/2);g.stroke();g.setLineDash([]);g.fillStyle="#7aa88c";g.fillText(PVM?(M0?"Practice chart fills in as trades finish":"Link your account to see the practice chart"):(S?"Collecting P&L history (one point every 5 minutes)":"Link your account to see the P&L chart"),6,hh/2-8);return;}
   var t0=pts[0][0],t1=pts[pts.length-1][0],mn=Math.min(0,Math.min.apply(null,pts.map(function(p){return p[1];}))),mx=Math.max(0,Math.max.apply(null,pts.map(function(p){return p[1];})));
   if(mx-mn<0.01){mx+=0.5;mn-=0.5;}var pad=10,X0=function(t){return 4+(t-t0)/((t1-t0)||1)*(w-8);},Y0=function(v){return pad+(mx-v)/(mx-mn)*(hh-2*pad);};
   var col=last>=0?"61,255,122":"255,77,94";
@@ -1253,7 +1315,7 @@ function paintChina(){
     out+="<div class='cn-news'>"+(n[2]&&n[2].length?n[2].map(function(t){return "<span class='tag'>"+t+"</span> ";}).join(""):"")+String(n[0]).replace(/[<>&]/g,"")+"</div>";});}
   var e=$("cn-box");e.className="";if(e.getAttribute("data-h")!==out){e.innerHTML=out;e.setAttribute("data-h",out);}
 }
-function paintSide(){try{paintTiles();paintFng();paintSm();paintChina();paintNews();paintMkt();paintEquity();paintMeter();paintPos();paintTl();paintCal();paintHealth();paintBars();paintPaper();}catch(e){}}
+function paintSide(){try{paintTiles();paintFng();paintSm();paintChina();paintNews();paintMkt();paintEquity();paintMeter();paintPos();paintTl();paintCal();paintHealth();paintBars();paintPaper();}catch(e){}if(PVM){try{pvSide();}catch(e){pvErr(e);}}}
 /* ---- live candlestick charts (TradingView Lightweight Charts, self-hosted) ---- */
 var TFS=["1m","5m","15m","1h","4h","1d","1w"],TFMAP={"1m":"1m","5m":"5m","15m":"15m","1h":"1h","4h":"4h","1d":"1D","1w":"7D"};
 var CH_KEY="cv-charts-v1",chs=null;
@@ -1377,6 +1439,282 @@ function wsPaint(){WSX.paintQ=0;
 function wsWatch(){if(WSX.ws&&Date.now()-WSX.last>45000){try{WSX.ws.close();}catch(e){}if(WSX.ws){WSX.ws=null;WSX.open=false;wsRetry();}}else if(!WSX.ws&&WSX.tries===0)wsConnect();}
 document.addEventListener("visibilitychange",function(){if(!document.hidden){if(!WSX.ws)wsConnect();wsSync();}});
 setTimeout(function(){wsConnect();setInterval(wsWatch,5000);setInterval(wsSync,3000);buildCharts();loadPairs();loadSparks();loadFng();loadGlobal();paintSide();setInterval(loadSparks,300000);setInterval(loadFng,3600000);setInterval(loadGlobal,900000);setInterval(function(){paintCal();paintHealth();},1000);},0);
+/* ===== PRACTICE VIEW (v21): Live / Practice switch. Practice fills the main panels from S.paper (pretend money). Read-only: no buttons that trade or change settings. ===== */
+var PV_KEY="cv-view-v1",PVM=false,PVSTART=1000,PVB={T:"trend",S:"scalper",N:"news",M:"smart",U:"manual"},PVTXT=null;
+try{PVM=localStorage.getItem(PV_KEY)==="practice";}catch(e){}
+window.__pvErr=0;
+function pvErr(e){window.__pvErr++;try{console.warn("practice view",e&&e.message);}catch(x){}}
+function pvf(x){return x==null||!isFinite(x)?"—":fp(x);}
+function pvMsg(){return !S?"Link your account (Account tab) to see the practice view.":"Practice run isn't reporting yet.";}
+function pvModel(){
+  var P=S&&S.paper;if(!P)return null;
+  var fee=P.fee||0.005,pos=[],openU=0,anyLive=false,adj={T:0,S:0,N:0,M:0,U:0};
+  if(P.op&&P.op.length)P.op.forEach(function(o){
+    var u=paperLiveU(o,fee),bid=BID[o[1]]||0;if(u==null)u=o[5];else anyLive=true;
+    var px=bid>0?bid:(o[3]>0?(o[5]+o[3]*o[2]+o[4])/(o[3]*(1-fee)):null);
+    openU+=u;adj[o[0]]=(adj[o[0]]||0)+(u-o[5]);
+    pos.push({c:o[1],bot:PVB[o[0]],q:o[3],entry:o[2],px:px,u:u,usd:o[3]*o[2]});});
+  else if(P.pos&&P.pos.length)P.pos.forEach(function(p){openU+=p[3];pos.push({c:p[1],bot:PVB[p[0]],q:null,entry:null,px:null,u:p[3],usd:p[2]});});
+  var realized=(P.net||0)-(P.pos||[]).reduce(function(a,p){return a+p[3];},0),total=realized+openU;
+  var trades=(P.tr||[]).map(function(t){return {t:t[0]*60,bot:PVB[t[1]],coin:t[2],side:"SELL",pnl:t[3],why:t[4]||"",price:null,usd:null,q:null};});
+  var bots={};["T","S","N","M","U"].forEach(function(L){if(L==="U"&&!(P.b&&P.b.U))return;var r=P.b&&P.b[L]||[0,0,0,0],k=PVB[L],net=r[0]+(adj[L]||0),lt=null;
+    for(var i=trades.length-1;i>=0;i--)if(trades[i].bot===k){lt=trades[i];break;}
+    bots[k]={day_pnl:net,total_pnl:net,n_trades:r[1],won:r[2],n_pos:r[3],last:lt?{t:lt.t,x:lt.coin+" SELL "+sg(lt.pnl)}:null};});
+  return {P:P,pos:pos,trades:trades,total:total,realized:realized,bal:PVSTART+total,n:P.n||0,w:P.w||0,bots:bots,on:!!P.on,anyLive:anyLive,end:P.end||0};
+}
+function pvPts(M){
+  var now=Date.now()/1000;if(!M)return [];
+  var tr=M.trades,sum=tr.reduce(function(a,t){return a+t.pnl;},0),c=M.realized-sum,t0=(tr.length?tr[0].t:now)-600,pts=[[t0,0]];
+  if(c&&Math.abs(c)>0.005)pts.push([t0+1,c]);
+  tr.forEach(function(t){c+=t.pnl;pts.push([t.t,c]);});
+  pts.push([Math.max(now,pts[pts.length-1][0]+1),M.total]);return pts;
+}
+function pvText(){
+  if(!PVTXT){PVTXT={title:document.querySelector(".tb-title").textContent,sub:document.querySelector("h1+.sub").textContent,banner:document.querySelector(".banner").textContent,
+    hero:document.querySelector(".hero span").textContent,live:document.querySelector("#bot-trading").parentNode.querySelector(".k").textContent,
+    prompt:document.querySelector(".loghead h2").textContent,hist:document.querySelector("#view-history h2").textContent,bal:document.querySelector("#lv-bal").parentNode.querySelector(".k").textContent,
+    pill:$("modepilltxt").textContent};}
+  return PVTXT;
+}
+function pvChrome(){
+  var T=pvText(),on=PVM;
+  document.documentElement.classList.toggle("pvmode",on);
+  document.querySelector(".tb-title").textContent=on?"cryptoverse — PRACTICE VIEW (pretend money)":T.title;
+  document.querySelector("h1+.sub").textContent=on?"PRACTICE · PRETEND $1,000 · NOT REAL MONEY":T.sub;
+  document.querySelector(".banner").textContent=on?"PRACTICE VIEW - NOT REAL MONEY. These numbers come from the practice run (pretend $1,000), not your Crypto.com account. Nothing here can place an order.":T.banner;
+  document.querySelector(".hero span").textContent=on?"PRACTICE BALANCE":T.hero;
+  document.querySelector("#bot-trading").parentNode.querySelector(".k").textContent=on?"Practice run":T.live;
+  document.querySelector(".loghead h2").textContent=on?"tail -f practice-trades.log":T.prompt;
+  document.querySelector("#view-history h2").textContent=on?"Practice trade history (pretend money)":T.hist;
+  document.querySelector("#lv-bal").parentNode.querySelector(".k").textContent=on?"Practice balance":T.bal;
+  var mp=$("modepill");mp.className=on?"pill pv":"pill live";$("modepilltxt").textContent=on?"PRACTICE":T.pill;
+  $("livepill").style.display=on?"none":"";
+  $("vsw-live").classList.toggle("on",!on);$("vsw-practice").classList.toggle("on",on);
+  $("vsw-live").setAttribute("aria-pressed",on?"false":"true");$("vsw-practice").setAttribute("aria-pressed",on?"true":"false");
+  $("vsw-hint").textContent=on?"Showing the PRACTICE run (pretend money). Not your account.":"Showing your real Crypto.com account.";
+  $("bots").classList.toggle("pvbots",on);
+}
+function pvCollapse(){
+  var narrow=window.innerWidth<1200,keep={tiles:1,meter:1,pos:1,paper:1,alerts:1};if(PVM){keep.eq=1;keep.tl=1;keep.bars=1;}
+  document.querySelectorAll(".pnl[data-p]").forEach(function(p){var id=p.getAttribute("data-p");if(collapsedP[id]===undefined)p.classList.toggle("collapsed",narrow&&!keep[id]);});
+}
+function pvSet(on){
+  PVM=!!on;try{localStorage.setItem(PV_KEY,PVM?"practice":"live");}catch(e){}
+  pvChrome();pvCollapse();try{mtPaint();}catch(e){}try{render();paintSide();}catch(e){pvErr(e);}
+  if(PVM===false){var g=$("botgrid");g.removeAttribute("data-h");try{paintBots();}catch(e){}}
+  try{paintEquity();}catch(e){}
+}
+function pvInit(){
+  function tag(){var d=document.createElement("div");d.className="pvtag";d.textContent="PRACTICE VIEW - NOT REAL MONEY";return d;}
+  ["eq","meter","pos","tl","bars"].forEach(function(id){var p=document.querySelector(".pnl[data-p='"+id+"']");if(!p)return;p.classList.add("pvp");var h=p.querySelector(".ph");h.parentNode.insertBefore(tag(),h.nextSibling);});
+  var b=$("bots");b.classList.add("pvp");b.insertBefore(tag(),b.firstChild);
+  var cards=document.querySelector(".cards");cards.parentNode.insertBefore(tag(),cards);
+  cards.querySelectorAll(".card").forEach(function(c){c.classList.add("pvp");});
+  document.querySelectorAll(".lower .block").forEach(function(c){c.classList.add("pvp");c.insertBefore(tag(),c.firstChild);});
+  ["lv-bal","lv-day"].forEach(function(id){var c=$(id).parentNode;c.classList.add("pvp");c.insertBefore(tag(),c.firstChild);});
+  ["lv-hold","lv-pos"].forEach(function(id){var c=$(id).parentNode;c.classList.add("pvp");c.insertBefore(tag(),c.firstChild);});
+  var hp=document.querySelector("#view-history .panel");hp.insertBefore(tag(),hp.firstChild);
+  $("vsw-live").onclick=function(){if(PVM)pvSet(false);};
+  $("vsw-practice").onclick=function(){if(!PVM)pvSet(true);};
+  if(PVM){pvChrome();pvCollapse();}
+}
+/* main panels, called at the end of render() in practice view */
+function pvRender(){
+  var M=pvModel(),msg=pvMsg();
+  if(!M){
+    $("eq").textContent="—";$("traden").textContent="0";$("winsn").textContent="0";$("lossn").textContent="0";
+    setV("c-day","—");setV("c-open","0");var ls=$("lastsell");ls.textContent="—";ls.className="v dim";
+    $("tr-sym").textContent="—";$("tr-pl").textContent=msg;$("tr-pl").className="dim";$("tr-sub").textContent="";
+    $("sesslog").innerHTML="<div class='dim'>"+esc(msg)+"</div>";$("logcount").textContent="0 lines";
+    bsx("bot-trading","—",true);return;
+  }
+  var pos=M.pos,trades=M.trades;
+  $("eq").textContent=money(M.bal);$("traden").textContent=String(M.n);$("winsn").textContent=String(M.w);$("lossn").textContent=String(Math.max(0,M.n-M.w));
+  setV("c-day",signedMoney(M.total),M.total<0?"down":"");
+  setV("c-daily",S&&S.daily_stop?money(S.daily_stop):"—");
+  setV("c-open",String(pos.length));
+  var last=trades.length?trades[trades.length-1]:null,ls2=$("lastsell");
+  if(last){ls2.textContent=last.coin+" "+last.side+" "+sg(last.pnl);ls2.className="v"+(last.pnl<0?" down":"");}else{ls2.textContent="—";ls2.className="v dim";}
+  var p0=pos[0],focusSym=(p0&&p0.c)||(last&&last.coin)||"BTC";sparkSym=focusSym;
+  $("tr-sym").textContent=focusSym+(p0?"  PRACTICE":"  watch");
+  if(p0){$("tr-pl").textContent=signedMoney(p0.u)+(p0.px&&p0.entry?"  "+((p0.px/p0.entry-1)*100).toFixed(2)+"%":"");$("tr-pl").className=p0.u>=0?"up":"down";
+    $("tr-sub").textContent="in "+pvf(p0.entry)+"  now "+pvf(p0.px)+"  size "+money(p0.usd);}
+  else{$("tr-pl").textContent="No open practice position";$("tr-pl").className="dim";$("tr-sub").textContent="";}
+  drawSpark(focusSym);
+  var lines=trades.slice().reverse().slice(0,24);
+  $("sesslog").innerHTML=lines.length?lines.map(function(t){
+    return "<div class='row'><span class='ts'>"+ts(t.t*1000)+"</span><span class='tag sell'>SELL</span>"+(t.bot&&BN[t.bot]?"<span class='dim'>["+esc(BN[t.bot])+"]</span> ":"")+"<span>"+esc(t.coin)+" "+signedMoney(t.pnl)+(t.why?" · "+esc(t.why):"")+"</span></div>";}).join(""):"<div class='dim'>no practice trades yet</div>";
+  $("logcount").textContent=lines.length+" lines";
+  bsx("bot-trading",M.on?"ON":"ENDED",!M.on);
+  setAgent("ag-profit",pos.length>0,pos.length+" practice position"+(pos.length===1?"":"s"));
+  setAgent("ag-stop",pos.length>0,pos.length+" stop"+(pos.length===1?"":"s"));
+  setAgent("ag-journal",trades.length>0,trades.length+" practice trades");
+}
+function bsx(id,text,bad){var e=$(id);e.textContent=text;e.className=bad?"down":"";}
+function pvPanel(id,html){var e=$(id);e.className="";e.innerHTML=html;}
+function pvSide(){
+  var M=pvModel(),msg="<div class='dim'>"+esc(pvMsg())+"</div>";
+  if(!M){["meter-box","pos-box","tl-box","bars-box"].forEach(function(id){var e=$(id);e.className=id==="tl-box"?"tlbox dim":"dim";e.innerHTML=msg;});return;}
+  /* daily loss meter + P&L by bot: reuse the live painters on a practice copy of the status */
+  var S0=S,bots={};BORD.forEach(function(k){bots[k]=M.bots[k];});
+  try{S=Object.assign({},S0,{day_pnl:M.total,halted:false,bots:bots});paintMeter();paintBars();}finally{S=S0;}
+  $("bars-box").insertAdjacentHTML("beforeend","<div class='dim tiny'>Practice run is one day, so \"today\" and \"since start\" match.</div>");
+  /* open positions */
+  pvPanel("pos-box",M.pos.length?M.pos.map(function(p){
+    return "<div class='prow'><b>"+esc(p.c)+"</b><span class='bt'>"+esc(BN[p.bot]||"")+"</span> · "+(p.q!=null?esc(String(p.q)):"")+(p.entry!=null?" @ "+pvf(p.entry):"")+" · now "+pvf(p.px)+" <b class='"+(p.u<0?"down":"up")+"'>"+signedMoney(p.u)+"</b><br><span class='dim'>Size "+money(p.usd)+" · practice bot manages the stop and target</span></div>";}).join(""):"<div class='dim'>No open practice positions.</div>");
+  /* trade log */
+  var tr=M.trades.slice().reverse().filter(function(t){return TLF==="all"||t.bot===TLF;});$("tl-box").className="tlbox";
+  $("tl-box").innerHTML=tr.length?tr.map(function(t){
+    return "<div class='trow'><span class='tg sell'>SELL</span>"+esc(t.coin)+" <b class='"+(t.pnl<0?"down":"up")+"'>"+signedMoney(t.pnl)+"</b> <span class='dim tiny'>"+esc(BN[t.bot]||"")+" · "+tm(t.t*1000)+"</span><span class='why'>"+esc(t.why||"")+"</span></div>";}).join(""):"<div class='dim'>No practice trades"+(TLF==="all"?"":" for this bot")+" yet.</div>";
+}
+function pvBots(){
+  var M=pvModel(),mp=$("m-pill");mp.className="spill pv";$("m-pilltxt").textContent=M?(M.on?"PRACTICE RUN":"PRACTICE ENDED"):"NO DATA";
+  var age=S?Math.max(0,Math.round(Date.now()/1000-S.ts)):0;
+  $("bots-sub").textContent=M?("Practice run, pretend "+money(PVSTART)+". Same four bots, same "+(S.cap?money(S.cap):"$250")+" cap and "+(S.daily_stop?money(S.daily_stop):"$150")+" daily stop as live. Fees: real 0.50% per side. Status "+(age<90?"just now":Math.round(age/60)+" min ago")+(M.on?"":" · new entries closed, finishing open trades")):pvMsg();
+  var out="";
+  BORD.concat(M&&M.bots.manual?["manual"]:[]).forEach(function(k){var r=M&&M.bots[k];
+    var pos=M?M.pos.filter(function(p){return p.bot===k;}):[];
+    var posTxt=pos.length?pos.map(function(p){return esc(p.c)+" "+(p.q!=null?esc(String(p.q)):"")+" ("+signedMoney(p.u)+")";}).join(", "):"No open positions";
+    var la=r&&r.last?(tm(r.last.t*1000)+" · "+esc(r.last.x)):"No trades yet",d=r?r.day_pnl:0;
+    out+="<div class='bcard pv' data-b='"+k+"'><div class='bc-top'><b>"+BN[k]+"</b><span class='spill pv'><i></i>PRACTICE</span></div>"
+      +"<div class='bc-sub'>"+(BSUB[k]||"your own trades")+"</div>"
+      +"<div class='bc-stats'><div><span>TODAY</span><b class='"+(d<0?"down":"")+"'>"+(r?signedMoney(d):"—")+"</b></div><div><span>TRADES</span><b>"+(r?r.n_trades+" ("+r.won+" won)":"—")+"</b></div></div>"
+      +"<div class='bc-pos'>"+posTxt+"</div><div class='bc-last'>Last: "+la+"</div></div>";});
+  var g=$("botgrid"),key="pv|"+out;if(g.getAttribute("data-h")!==key){g.innerHTML=out;g.setAttribute("data-h",key);}
+}
+function pvAccount(){
+  var M=pvModel();
+  $("lv-bal").textContent=M?money(M.bal)+" · pretend money":"—";
+  setV("lv-day",M?signedMoney(M.total):"—",M&&M.total<0?"down":"");
+  $("lv-hold").innerHTML=M?(M.pos.map(function(p){return esc(p.c)+": "+(p.q!=null?esc(String(p.q)):"")+" ("+money(p.usd)+")";}).concat(["Cash: "+money(Math.max(0,M.bal-M.pos.reduce(function(a,p){return a+p.usd;},0)))+" (pretend)"]).join("<br>")):"—";
+  $("lv-pos").innerHTML=M&&M.pos.length?M.pos.map(function(p){return esc(p.c)+" "+(p.q!=null?esc(String(p.q)):"")+(p.entry!=null?" @ "+pvf(p.entry):"")+" · now "+pvf(p.px)+" ("+signedMoney(p.u)+")";}).join("<br>"):"None";
+}
+function pvHistory(){
+  var M=pvModel(),list=$("history-list");
+  $("open-note").textContent=M?(M.pos.length?"Still open: "+M.pos.map(function(p){return p.c;}).join(", ")+".":"Practice trades made with pretend money."):pvMsg();
+  if(!M||!M.trades.length){list.innerHTML="<div class='empty'>No practice trades yet.</div>";return;}
+  list.innerHTML=M.trades.slice().reverse().map(function(t){var cls=t.pnl<0?"down":"up";
+    return "<article class='hrow glass pvp'><div class='hrow-top'><b>"+esc(t.coin)+" SELL</b><span class='"+cls+"'>"+signedMoney(t.pnl)+"</span></div><div class='dim'>"+esc(tm(t.t*1000))+" · "+esc(BN[t.bot]||"")+(t.why?" · "+esc(t.why):"")+"</div></article>";}).join("");
+}
+function pvAfter(){if(!PVM)return;try{pvRender();pvAccount();pvHistory();pvBots();}catch(e){pvErr(e);}}
+/* ===== PRICE ALERTS feed (v21): one encrypted message on its own topic, per alertbot-feed-spec ===== */
+var AL={d:null,last:0,busy:false,err:false},AL_KEY="cv-alert-last";
+async function alKeys(code){var c=lvEnc.encode(lvNorm(code)),H=async function(l){return lvHmac(c,lvEnc.encode(l));};
+  return {topic:"groot-a-"+lvHex(await H("atopic")).slice(0,24),ek:await H("aenc"),mk:await H("amac")};}
+async function alRefresh(){
+  if(AL.busy)return;var code=localStorage.getItem(LV_KEY);if(!code){AL.d=null;alPaint();return;}
+  AL.busy=true;
+  try{
+    var K=await alKeys(code),last=null;
+    try{
+      var r=await fetch("https://ntfy.sh/"+K.topic+"/json?poll=1&since=12h",{cache:"no-store"});
+      if(!r.ok)throw new Error("net");
+      var lines=(await r.text()).trim().split("\n").filter(Boolean);
+      for(var i=lines.length-1;i>=0;i--){var m=JSON.parse(lines[i]);if(m.event==="message"&&m.message){last=m.message;break;}}
+      AL.err=false;
+    }catch(e){AL.err=true;}
+    if(last){try{localStorage.setItem(AL_KEY,last);}catch(e){}}
+    else if(AL.err||!AL.d){try{last=localStorage.getItem(AL_KEY);}catch(e){}}
+    if(last){try{AL.d=await unsealMsg(K.ek,K.mk,"a1.",last);AL.last=Date.now();}catch(e){}}
+  }catch(e){AL.err=true;}
+  AL.busy=false;alPaint();
+}
+function alPaint(){
+  var b=$("al-box");if(!b)return;
+  if(!localStorage.getItem(LV_KEY)){b.className="dim";b.textContent="Link your account (Account tab) to see price alerts.";return;}
+  var d=AL.d;
+  if(!d){b.className="dim";b.textContent=AL.err?"Can't reach the alert feed right now. Will retry.":"No alert feed yet. Waiting for the alert bot.";return;}
+  var stale=d.ts&&Date.now()/1000-d.ts>12*3600,al=Array.isArray(d.al)?d.al:[];
+  b.className="";
+  var h="<div class='dim tiny' style='margin-bottom:4px'>Watching "+(d.watch||0)+" coins, alerts at "+(d.thr||5)+"%+ in "+(d.win||60)+" min. Phone alerts today "+(d.ph||0)+"/"+(d.cap||0)+(stale?" · <span class='down'>feed paused</span>":"")+"</div>";
+  h+=al.length?al.map(function(x){var up=x.p>=0,m=x.m!=null?x.m:null;
+    return "<div class='alrow'><span class='ac'>"+esc(x.c)+(x.b?" <span class='ntag' style='color:var(--c)'>BOT COIN</span>":"")+"</span><span class='ax'>"+(up?"&#9650; up":"&#9660; down")+(isFinite(x.x)&&x.x>0?" · "+fp(x.x):"")+(m!=null?" · in "+m+" min":"")+(x.h?" · &#128241;":"")+"</span><span class='ap "+(up?"up":"down")+"'>"+(up?"+":"")+(+x.p).toFixed(1)+"%</span><span></span><span></span><span class='at'>"+(x.t?agoMs(x.t*1000):"")+"</span></div>";}).join(""):"<div class='dim'>No big moves right now.</div>";
+  b.innerHTML=h;
+}
+setTimeout(function(){alRefresh();setInterval(function(){if(!document.hidden)alRefresh();},90000);setInterval(alPaint,30000);},1500);
+
+/* ===== TRADE panel (v21): manual buy/sell through the bot's encrypted command channel, control code required. SPEC-ADAPTER: command text/reply fields follow /workspace/manual-trade-spec.md ===== */
+var MT={side:"buy",mode:null,q:null,busy:false,pend:null};
+function mtMode(){return PVM?"practice":"live";}
+function mtCmd(kind,p){   /* per manual-trade-spec: "manual {json}" */
+  var o={cmd:kind==="quote"?"quote":p.side,coin:p.coin,mode:p.mode};
+  if(kind==="quote")o.side=p.side;
+  if(p.all)o.amount="all";else o.usd=p.usd;
+  return "manual "+JSON.stringify(o);
+}
+function mtRead(rep){   /* reply -> {ok,status,text,can_do,reason,price,fee,qty,usd,pnl,fill} */
+  var q=rep.quote||null,f=rep.fill||null,r={ok:rep.ok!==false&&rep.status!=="refused"&&rep.status!=="timeout",status:rep.status||"",text:rep.text||"",can_do:true,reason:null,fill:f};
+  if(q){r.can_do=q.can_do!==false;r.reason=q.reason||null;
+    r.price=+(q.side==="sell"?q.bid:q.ask);r.fee=+q.est_fee;r.feePct=+q.fee_pct;
+    r.qty=+(q.side==="sell"?q.sell_qty:q.est_qty);r.usd=+(q.side==="sell"?q.est_usd:q.usd);r.pnl=q.est_pnl!=null?+q.est_pnl:null;r.held=q.held_qty!=null?+q.held_qty:null;
+    if(!(r.qty>0)){r.can_do=false;r.reason=r.reason||rep.text||"No estimate available";}}
+  return r;
+}
+function mtPaint(){
+  var live=!PVM,box=$("mt-box");if(!box)return;
+  var m=$("mt-mode");m.className="mtmode "+(live?"live":"prac");m.textContent=live?"LIVE - REAL MONEY":"PRACTICE - PRETEND MONEY";
+  [].forEach.call($("mt-side").children,function(b){b.classList.toggle("on",b.getAttribute("data-s")===MT.side);});
+  $("mt-all-wrap").hidden=MT.side!=="sell";if(MT.side!=="sell")$("mt-all").checked=false;
+  $("mt-usd").disabled=$("mt-all").checked;
+  if(MT.q&&MT.q.mode!==mtMode()){MT.q=null;}
+  var q=MT.q;$("mt-quote").hidden=!q;$("mt-confirm").hidden=!q;
+  if(q){var r=q.r,ex=q.p;
+    $("mt-quote").innerHTML="<b>Quote ("+(q.mode==="live"?"LIVE":"PRACTICE")+")</b><br>"+esc(ex.side.toUpperCase())+" "+esc(ex.coin)+" · "+(ex.all?"sell everything":"$"+ex.usd.toFixed(2))+"<br>Price "+(isFinite(r.price)?fp(r.price):"—")+" · Fee "+(isFinite(r.fee)?money(r.fee):"—")+(isFinite(r.feePct)?" ("+r.feePct+"%)":"")+" · About "+(isFinite(r.qty)?String(+r.qty.toPrecision(6)):"—")+" "+esc(ex.coin)+(ex.side==="sell"&&isFinite(r.usd)?" = "+money(r.usd):"")+(r.pnl!=null&&isFinite(r.pnl)?"<br>Estimated result "+signedMoney(r.pnl):"")+(r.can_do?"":"<br><b class='down'>Can't do this: "+esc(r.reason||"the bot said no")+"</b>");
+    var livem=q.mode==="live";
+    $("mt-confirm").className="mtbig"+(livem?"":" prac");
+    $("mt-confirm").innerHTML="<h3>"+(livem?"LIVE REAL MONEY":"PRACTICE ONLY - PRETEND MONEY")+"</h3>"+(livem?"This places a real order on your Crypto.com account.":"No real order. This only changes the practice run.")+"<br><b>"+esc(ex.side.toUpperCase())+" "+esc(ex.coin)+(ex.all?" (all)":" $"+ex.usd.toFixed(2))+"</b><button type='button' class='go' id='mt-go'>"+(livem?"CONFIRM "+esc(ex.side.toUpperCase())+" - REAL MONEY":"CONFIRM PRACTICE "+esc(ex.side.toUpperCase()))+"</button><button type='button' id='mt-cancel' style='width:100%;margin-top:6px'>Cancel</button>";
+    if(!r.can_do){$("mt-go").disabled=true;$("mt-go").textContent="CAN'T DO THIS";}
+    $("mt-go").onclick=mtGo;$("mt-cancel").onclick=function(){MT.q=null;mtMsg("");mtPaint();};
+  }
+  $("mt-quote-btn").disabled=MT.busy;
+}
+function mtMsg(t,cls){var e=$("mt-res");e.hidden=!t;e.className="mtres"+(cls?" "+cls:"");e.textContent=t||"";}
+function mtParams(){
+  var all=MT.side==="sell"&&$("mt-all").checked,usd=parseFloat($("mt-usd").value);
+  if(!all&&!(usd>0)){mtMsg("Enter a dollar amount.","bad");return null;}
+  return {side:MT.side,coin:$("mt-coin").value,usd:all?0:usd,all:all,mode:mtMode()};
+}
+async function mtAsk(kind,p){
+  if(!localStorage.getItem(LV_KEY)){mtMsg("Link your account first (Account tab).","bad");return null;}
+  MT.busy=true;mtPaint();mtMsg("Asking the bot… (can take up to 30 seconds)");
+  var res;try{res=await relayAsk(mtCmd(kind,p));}catch(e){res={err:"Couldn't reach the relay."};}
+  MT.busy=false;mtPaint();
+  if(res.err){mtMsg(res.err,"bad");return null;}
+  var rep=res.rep;
+  if(rep.need_ctl){if(rep.bad_ctl)localStorage.removeItem(CK_KEY);
+    $("mt-ctl-msg").textContent=rep.bad_ctl?"That control code didn't match. Enter it again.":"Enter your control code (the second line in your CryptoVerse Live code file). It is saved on this device only.";
+    $("mt-ctl").hidden=false;MT.pend=[kind,p];mtMsg("");return null;}
+  $("mt-ctl").hidden=true;MT.pend=null;return rep;
+}
+async function mtQuote(){
+  var p=mtParams();if(!p)return;MT.q=null;mtPaint();
+  var rep=await mtAsk("quote",p);if(!rep)return;
+  var r=mtRead(rep);
+  if(!r.ok){mtMsg(r.text||"The bot refused this quote.","bad");return;}
+  if(r.status==="timeout"){mtMsg("The bot didn't answer. Try again.","bad");return;}
+  MT.q={p:p,r:r,mode:p.mode,t:Date.now()};mtMsg("");mtPaint();
+}
+async function mtGo(){
+  var q=MT.q;if(!q||MT.busy)return;
+  if(q.mode!==mtMode()){MT.q=null;mtPaint();mtMsg("The view changed. Get a new quote.","bad");return;}
+  if(Date.now()-q.t>120000){MT.q=null;mtPaint();mtMsg("That quote is too old. Get a new quote.","bad");return;}
+  var p=Object.assign({},q.p);
+  var rep=await mtAsk("trade",p);if(!rep)return;
+  var r=mtRead(rep);MT.q=null;mtPaint();
+  var fl=r.fill?" Filled "+String(+(+r.fill.qty).toPrecision(6))+" "+p.coin+" at "+fp(+r.fill.price)+" ("+money(+r.fill.usd)+", fee "+money(+r.fill.fee)+(r.fill.pnl!=null?", result "+signedMoney(+r.fill.pnl):"")+").":"";
+  mtMsg((r.status==="timeout"?"The bot didn't answer in 20 seconds. Check your positions before trying again. ":"")+(r.text||(r.ok?"Done.":"The bot refused this trade."))+fl,r.ok?"ok":"bad");
+  if(r.ok){setTimeout(liveRefresh,8000);setTimeout(liveRefresh,30000);}
+}
+function mtInit(){
+  $("mt-coin").innerHTML=COINS.map(function(c){return "<option>"+c+"</option>";}).join("");
+  $("mt-side").onclick=function(e){var b=e.target.closest&&e.target.closest("[data-s]");if(!b)return;MT.side=b.getAttribute("data-s");MT.q=null;mtMsg("");mtPaint();};
+  $("mt-all").onchange=function(){MT.q=null;mtPaint();};
+  $("mt-quote-btn").onclick=mtQuote;
+  $("mt-ctl-save").onclick=function(){var c=lvNorm($("mt-ctl-code").value);if(c.length<20){$("mt-ctl-msg").textContent="The control code has 20 letters and numbers.";return;}
+    localStorage.setItem(CK_KEY,c);$("mt-ctl-code").value="";$("mt-ctl").hidden=true;var a=MT.pend;MT.pend=null;if(a){if(a[0]==="quote")mtQuote();else mtGo();}};
+  mtPaint();
+}
+pvInit();mtInit();
 function showView(name){
   ["terminal","account","history","talk","settings"].forEach(function(v){
     var pane=$("view-"+v);if(pane)pane.classList.toggle("on",v===name);
