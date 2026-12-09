@@ -350,6 +350,7 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
 .ppill{font-size:9px;letter-spacing:.06em;padding:1px 6px;border-radius:8px;border:1px solid #ffb84d;color:#ffb84d;margin-left:6px;white-space:nowrap}
 .prow{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin:3px 0}
 .pbanner{font-size:10px;letter-spacing:.05em;color:#ffb84d;border:1px dashed #ffb84d;border-radius:6px;padding:3px 6px;margin-bottom:6px;text-align:center}
+.pdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#555;margin-left:5px;vertical-align:middle}.pdot.on{background:#39ff88;box-shadow:0 0 6px #39ff88}
 .brow{margin:7px 0;font-size:10.5px}
 .brow .bn{display:flex;justify-content:space-between;margin-bottom:2px}
 .bbar{position:relative;height:7px;border-radius:4px;background:rgba(255,255,255,.06);margin:2px 0}
@@ -1204,17 +1205,28 @@ function paintHealth(){
   row("Live prices",(typeof lastOk!=="undefined"&&lastOk&&Date.now()-lastOk<60000)?"OK":"stale",(typeof lastOk!=="undefined"&&lastOk&&Date.now()-lastOk<60000)?"ok":"warn");
   $("health-box").className="";$("health-box").innerHTML=rows.join("");
 }
+var BID={};
+function paperLiveU(o,fee){var bid=BID[o[1]]||0,val=bid>0?o[3]*bid*(1-fee):null;return val==null?null:val-(o[3]*o[2]+o[4]);}
+function paintPaperLive(){
+  var P=S&&S.paper;if(!P||!P.op)return;var fee=P.fee||0.005,anyLive=false,openU=0;
+  P.op.forEach(function(o,i){var u=paperLiveU(o,fee);if(u==null)u=o[5];else anyLive=true;openU+=u;
+    var el=document.getElementById("pp-u-"+i);if(el){el.textContent=signedMoney(u);el.className=u<0?"down":"up";}});
+  var realized=(P.net||0)-((P.pos||[]).reduce(function(a,p){return a+p[3];},0));
+  var tot=realized+openU,t=document.getElementById("pp-total");if(t){t.textContent=signedMoney(tot);t.className=tot<0?"down":tot>0?"up":"dim";}
+  var d=document.getElementById("pp-dot");if(d)d.className="pdot"+(anyLive&&WSX&&WSX.open?" on":"");
+}
 function paintPaper(){
   var P=S&&S.paper,b=$("paper-box");if(!b)return;if(!P){b.className="dim";b.textContent="Practice run isn't reporting yet.";return;}
   var names={T:"Trend",S:"Scalper",N:"News & Mood",M:"Smart Money"},h="<div class='pbanner'>PRACTICE - NOT REAL MONEY"+(P.on?"":" - entries closed, finishing open trades")+"</div>";
-  h+="<div class='prow'><b>Total after fees</b><b class='"+(P.net<0?"down":P.net>0?"up":"dim")+"'>"+signedMoney(P.net||0)+"</b></div>";
+  h+="<div class='prow'><b>Total after fees <i id='pp-dot' class='pdot' title='live prices'></i></b><b id='pp-total' class='"+(P.net<0?"down":P.net>0?"up":"dim")+"'>"+signedMoney(P.net||0)+"</b></div>";
   h+="<div class='dim tiny'>"+(P.n||0)+" finished trades, "+(P.w||0)+" won, "+((P.n||0)-(P.w||0))+" lost</div>";
   ["T","S","N","M"].forEach(function(k){var r=P.b&&P.b[k];if(!r)return;h+="<div class='prow'><span>"+names[k]+"</span><span><span class='"+(r[0]<0?"down":r[0]>0?"up":"dim")+"'>"+signedMoney(r[0])+"</span> <span class='dim tiny'>"+r[1]+" trades, "+r[2]+" won, "+r[3]+" open</span></span></div>";});
   h+="<div class='tiny' style='margin-top:6px;opacity:.85'>Open practice positions</div>";
-  if(P.pos&&P.pos.length)P.pos.forEach(function(p){h+="<div class='prow'><span>"+names[p[0]]+" "+esc(p[1])+" <span class='dim tiny'>$"+p[2]+"</span></span><span class='"+(p[3]<0?"down":"up")+"'>"+signedMoney(p[3])+"</span></div>";});else h+="<div class='dim tiny'>none</div>";
+  if(P.op&&P.op.length)P.op.forEach(function(o,i){h+="<div class='prow'><span>"+names[o[0]]+" "+esc(o[1])+" <span class='dim tiny'>$"+(o[3]*o[2]).toFixed(0)+"</span></span><span id='pp-u-"+i+"' class='"+(o[5]<0?"down":"up")+"'>"+signedMoney(o[5])+"</span></div>";});
+  else if(P.pos&&P.pos.length)P.pos.forEach(function(p){h+="<div class='prow'><span>"+names[p[0]]+" "+esc(p[1])+" <span class='dim tiny'>$"+p[2]+"</span></span><span class='"+(p[3]<0?"down":"up")+"'>"+signedMoney(p[3])+"</span></div>";});else h+="<div class='dim tiny'>none</div>";
   h+="<div class='tiny' style='margin-top:6px;opacity:.85'>Last practice trades</div>";
   if(P.tr&&P.tr.length)P.tr.slice().reverse().forEach(function(t){h+="<div class='prow'><span>"+names[t[1]]+" "+esc(t[2])+" <span class='dim tiny'>"+esc(t[4]||"")+" - "+agoMs(t[0]*60000)+"</span></span><span class='"+(t[3]<0?"down":"up")+"'>"+signedMoney(t[3])+"</span></div>";});else h+="<div class='dim tiny'>none yet</div>";
-  b.className="";b.innerHTML=h;
+  b.className="";b.innerHTML=h;paintPaperLive();
 }
 function paintBars(){
   if(!S||!S.bots)return;var mx=1;BORD.forEach(function(k){var r=S.bots[k];if(r)mx=Math.max(mx,Math.abs(r.day_pnl),Math.abs(r.total_pnl));});
@@ -1348,7 +1360,7 @@ function wsConnect(){
     if(m.method==="public/heartbeat"){wsSend({id:m.id,method:"public/respond-heartbeat"});return;}
     var r=m.result;if(!r||!r.data||!r.data.length)return;
     if(r.channel==="ticker"){var any=false;
-      r.data.forEach(function(d){var s=String(d.i||"").replace(/_USD$/,"");if(COINS.indexOf(s)<0)return;var p=parseFloat(d.a),c=parseFloat(d.c);if(p>0){live[s]=p;any=true;}if(isFinite(c))chg24[s]=c*100;});
+      r.data.forEach(function(d){var s=String(d.i||"").replace(/_USD$/,"");if(COINS.indexOf(s)<0)return;var p=parseFloat(d.a),c=parseFloat(d.c),bd=parseFloat(d.b);if(bd>0)BID[s]=bd;if(p>0){live[s]=p;any=true;}if(isFinite(c))chg24[s]=c*100;});
       if(any){WSX.lastData=Date.now();lastOk=WSX.lastData;wsSchedule();}}
     else if(r.channel==="candlestick"){WSX.lastData=Date.now();var key=r.subscription;
       cpanes.forEach(function(p){if(!p||p.dead||p.wsKey!==key||!p.data||!p.data.length)return;
@@ -1360,6 +1372,7 @@ function wsSchedule(){if(WSX.paintQ)return;WSX.paintQ=1;setTimeout(wsPaint,250);
 function wsPaint(){WSX.paintQ=0;
   try{COINS.forEach(function(s){if(base[s]&&live[s])R[s]=readings(base[s].concat([live[s]]));});render();
     if(Date.now()-WSX.tilesT>1000){WSX.tilesT=Date.now();paintTiles();}
+    paintPaperLive();
     var lp=$("livepill");if(lp)lp.classList.add("on");$("livestat").innerHTML="Live · "+new Date(lastOk).toLocaleTimeString()+" · websocket";}catch(e){}}
 function wsWatch(){if(WSX.ws&&Date.now()-WSX.last>45000){try{WSX.ws.close();}catch(e){}if(WSX.ws){WSX.ws=null;WSX.open=false;wsRetry();}}else if(!WSX.ws&&WSX.tries===0)wsConnect();}
 document.addEventListener("visibilitychange",function(){if(!document.hidden){if(!WSX.ws)wsConnect();wsSync();}});
