@@ -347,6 +347,9 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
 .hrow2 .hd{width:8px;height:8px;border-radius:50%;flex:0 0 8px;background:var(--dim)}
 .hrow2 .hd.ok{background:var(--g);box-shadow:0 0 8px var(--g)}.hrow2 .hd.bad{background:var(--red);box-shadow:0 0 8px var(--red)}.hrow2 .hd.warn{background:var(--amb);box-shadow:0 0 8px var(--amb)}
 .hrow2 span{color:var(--dim);flex:1}.hrow2 b{color:var(--ink);font-weight:600}
+.ppill{font-size:9px;letter-spacing:.06em;padding:1px 6px;border-radius:8px;border:1px solid #ffb84d;color:#ffb84d;margin-left:6px;white-space:nowrap}
+.prow{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin:3px 0}
+.pbanner{font-size:10px;letter-spacing:.05em;color:#ffb84d;border:1px dashed #ffb84d;border-radius:6px;padding:3px 6px;margin-bottom:6px;text-align:center}
 .brow{margin:7px 0;font-size:10.5px}
 .brow .bn{display:flex;justify-content:space-between;margin-bottom:2px}
 .bbar{position:relative;height:7px;border-radius:4px;background:rgba(255,255,255,.06);margin:2px 0}
@@ -525,6 +528,7 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
       <section class="glass pnl" data-p="cal"><h2 class="ph"><span>Economic calendar</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="cal-box" class="dim">...</div></div></section>
       <section class="glass pnl" data-p="health"><h2 class="ph"><span>Bot health</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="health-box" class="dim">...</div></div></section>
       <section class="glass pnl" data-p="bars"><h2 class="ph"><span>P&amp;L by bot</span><i class="chev">&#9662;</i></h2><div class="pb"><div id="bars-box" class="dim">...</div></div></section>
+      <section class="glass pnl" data-p="paper"><h2 class="ph"><span>Practice today <b class="ppill">PRACTICE &middot; NOT REAL MONEY</b></span><i class="chev">&#9662;</i></h2><div class="pb"><div id="paper-box" class="dim">waiting for the bot...</div><div class="dim tiny">Pretend money. The same 4 bots, signals and risk rules as live, real order-book fills and the real 0.50% fee. Nothing here is a real order.</div></div></section>
     </div>
   </div>
   </div>
@@ -1053,7 +1057,7 @@ var X=null,xLast=0,RELAY_OK=0,RELAY_ERR=false;
 var CHEV_KEY="cv-collapsed-v1",collapsedP={};
 try{collapsedP=JSON.parse(localStorage.getItem(CHEV_KEY)||"{}");}catch(e){collapsedP={};}
 (function(){
-  var narrow=window.innerWidth<1200,keep={tiles:1,meter:1,pos:1};
+  var narrow=window.innerWidth<1200,keep={tiles:1,meter:1,pos:1,paper:1};
   document.querySelectorAll(".pnl[data-p]").forEach(function(p){var id=p.getAttribute("data-p"),c=collapsedP[id];if(c===undefined)c=narrow&&!keep[id];p.classList.toggle("collapsed",!!c);});
   document.addEventListener("click",function(e){var ph=e.target.closest&&e.target.closest(".pnl .ph");if(!ph)return;var p=ph.parentNode,id=p.getAttribute("data-p"),c=!p.classList.contains("collapsed");
     p.classList.toggle("collapsed",c);collapsedP[id]=c;try{localStorage.setItem(CHEV_KEY,JSON.stringify(collapsedP));}catch(er){}if(id==="eq")paintEquity();});
@@ -1200,6 +1204,18 @@ function paintHealth(){
   row("Live prices",(typeof lastOk!=="undefined"&&lastOk&&Date.now()-lastOk<60000)?"OK":"stale",(typeof lastOk!=="undefined"&&lastOk&&Date.now()-lastOk<60000)?"ok":"warn");
   $("health-box").className="";$("health-box").innerHTML=rows.join("");
 }
+function paintPaper(){
+  var P=S&&S.paper,b=$("paper-box");if(!b)return;if(!P){b.className="dim";b.textContent="Practice run isn't reporting yet.";return;}
+  var names={T:"Trend",S:"Scalper",N:"News & Mood",M:"Smart Money"},h="<div class='pbanner'>PRACTICE - NOT REAL MONEY"+(P.on?"":" - entries closed, finishing open trades")+"</div>";
+  h+="<div class='prow'><b>Total after fees</b><b class='"+(P.net<0?"down":P.net>0?"up":"dim")+"'>"+signedMoney(P.net||0)+"</b></div>";
+  h+="<div class='dim tiny'>"+(P.n||0)+" finished trades, "+(P.w||0)+" won, "+((P.n||0)-(P.w||0))+" lost</div>";
+  ["T","S","N","M"].forEach(function(k){var r=P.b&&P.b[k];if(!r)return;h+="<div class='prow'><span>"+names[k]+"</span><span><span class='"+(r[0]<0?"down":r[0]>0?"up":"dim")+"'>"+signedMoney(r[0])+"</span> <span class='dim tiny'>"+r[1]+" trades, "+r[2]+" won, "+r[3]+" open</span></span></div>";});
+  h+="<div class='tiny' style='margin-top:6px;opacity:.85'>Open practice positions</div>";
+  if(P.pos&&P.pos.length)P.pos.forEach(function(p){h+="<div class='prow'><span>"+names[p[0]]+" "+esc(p[1])+" <span class='dim tiny'>$"+p[2]+"</span></span><span class='"+(p[3]<0?"down":"up")+"'>"+signedMoney(p[3])+"</span></div>";});else h+="<div class='dim tiny'>none</div>";
+  h+="<div class='tiny' style='margin-top:6px;opacity:.85'>Last practice trades</div>";
+  if(P.tr&&P.tr.length)P.tr.slice().reverse().forEach(function(t){h+="<div class='prow'><span>"+names[t[1]]+" "+esc(t[2])+" <span class='dim tiny'>"+esc(t[4]||"")+" - "+agoMs(t[0]*60000)+"</span></span><span class='"+(t[3]<0?"down":"up")+"'>"+signedMoney(t[3])+"</span></div>";});else h+="<div class='dim tiny'>none yet</div>";
+  b.className="";b.innerHTML=h;
+}
 function paintBars(){
   if(!S||!S.bots)return;var mx=1;BORD.forEach(function(k){var r=S.bots[k];if(r)mx=Math.max(mx,Math.abs(r.day_pnl),Math.abs(r.total_pnl));});
   var bar=function(v,c,cls){var w=Math.abs(v)/mx*50;return "<div class='bbar "+cls+"'><i style='"+(v>=0?"left":"right")+":50%;width:"+w.toFixed(1)+"%;background:"+c+"'></i></div>";};
@@ -1225,7 +1241,7 @@ function paintChina(){
     out+="<div class='cn-news'>"+(n[2]&&n[2].length?n[2].map(function(t){return "<span class='tag'>"+t+"</span> ";}).join(""):"")+String(n[0]).replace(/[<>&]/g,"")+"</div>";});}
   var e=$("cn-box");e.className="";if(e.getAttribute("data-h")!==out){e.innerHTML=out;e.setAttribute("data-h",out);}
 }
-function paintSide(){try{paintTiles();paintFng();paintSm();paintChina();paintNews();paintMkt();paintEquity();paintMeter();paintPos();paintTl();paintCal();paintHealth();paintBars();}catch(e){}}
+function paintSide(){try{paintTiles();paintFng();paintSm();paintChina();paintNews();paintMkt();paintEquity();paintMeter();paintPos();paintTl();paintCal();paintHealth();paintBars();paintPaper();}catch(e){}}
 /* ---- live candlestick charts (TradingView Lightweight Charts, self-hosted) ---- */
 var TFS=["1m","5m","15m","1h","4h","1d","1w"],TFMAP={"1m":"1m","5m":"5m","15m":"15m","1h":"1h","4h":"4h","1d":"1D","1w":"7D"};
 var CH_KEY="cv-charts-v1",chs=null;
