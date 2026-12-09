@@ -1092,11 +1092,18 @@ function paintFng(){
   $("fng-box").className="";$("fng-box").innerHTML="<svg viewBox='0 6 200 108' class='gauge'>"+segs+"<line x1='100' y1='100' x2='"+nx.toFixed(1)+"' y2='"+ny.toFixed(1)+"' stroke='#d8ffe6' stroke-width='3' stroke-linecap='round'/><circle cx='100' cy='100' r='6' fill='#d8ffe6'/></svg><div class='gv' style='color:"+cols[Math.min(4,Math.floor(v/20))]+"'>"+v+"</div><div class='gl'>"+cls+" · 0 = panic, 100 = euphoria</div>";
 }
 function paintSm(){
-  var sm=X&&X.sm||null,mk=S&&S.mkt&&S.mkt.sm||null;if(!sm&&!mk)return;var rows="";
+  var sm=X&&X.sm||null,mk=S&&S.mkt&&S.mkt.sm||null;if(!sm&&!mk){if(S&&S.cp){$("sm-box").className="";$("sm-box").innerHTML=cpHtml();}return;}var rows="";
   COINS.forEach(function(c){var a=sm&&sm[c],net=a?a[2]:(mk&&mk[c]!=null?mk[c]:null);if(net==null)return;var w=Math.min(50,Math.abs(net)*50);
     rows+="<div class='smrow'><span class='sc'>"+c+"</span><span class='smbar'><i class='"+(net>=0?"l":"s")+"' style='"+(net>=0?"left":"right")+":50%;width:"+w+"%'></i></span><span class='sl "+(net>0.05?"up":net<-0.05?"down":"dim")+"'>"+(net>0.05?"LONG":net<-0.05?"SHORT":"FLAT")+"</span>"+(a?"<span class='dim tiny'>"+a[0]+" long / "+a[1]+" short traders</span>":"")+"</div>";});
-  $("sm-box").className="";$("sm-box").innerHTML=rows||"<div class='dim'>no data</div>";
+  $("sm-box").className="";$("sm-box").innerHTML=(rows||"<div class='dim'>no data</div>")+cpHtml();
 }
+function cpHtml(){var cp=S&&S.cp;if(!cp)return "";
+  function row(x,live){var p=x[2]||0;return "<div class='smrow'><span class='sc' style='min-width:92px'>"+esc(x[0])+"</span><span class='"+(live?"up":"dim")+"'>"+(live?"LIVE":"SHADOW")+"</span><span class='dim tiny'>score "+esc(x[1])+" · "+esc(x[3])+" paper trades</span><span class='"+(p>0?"up":p<0?"down":"dim")+"' style='margin-left:auto'>"+(p>=0?"+":"")+Number(p).toFixed(1)+"%</span></div>";}
+  var h="<div class='tiny' style='margin-top:8px;opacity:.85'>Copy-trade leaders (Smart Money bot)"+(cp.on?"":" · OFF")+"</div>";
+  (cp.l||[]).forEach(function(x){h+=row(x,true);});(cp.s||[]).forEach(function(x){h+=row(x,false);});
+  if(!(cp.l||[]).length&&!(cp.s||[]).length)h+="<div class='dim tiny'>none yet</div>";
+  h+="<div class='dim tiny'>"+(cp.l||[]).length+"/3 live · "+(cp.ns||0)+" in 3-day paper test · "+(cp.q||0)+" of "+(cp.c||0)+" scored traders qualify. P&amp;L is the paper copy after fees.</div>";
+  return h;}
 function paintNews(){
   var items=X&&X.news?X.news:(S&&S.mkt&&S.mkt.hl?S.mkt.hl.map(function(h){return [h[0],h[1],null];}):null);if(!items||!items.length)return;
   $("news-box").className="newsbox";

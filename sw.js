@@ -1,5 +1,5 @@
 "use strict";
-var CACHE = "groot-shell-v15";
+var CACHE = "groot-shell-v16";
 var SHELL = [
   "./index.html",
   "./manifest.webmanifest",
