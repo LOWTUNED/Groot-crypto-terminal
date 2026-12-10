@@ -426,6 +426,28 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
 .mt .mtrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .mt select,.mt input[type=number],.mt input[type=text]{min-height:44px;font-size:14px}
 .mt input[type=number]{width:130px}
+/* ---- v25: searchable coin picker in the Trade panel ---- */
+#trade.mt{position:relative;z-index:40}
+.mt .cpk{position:relative;flex:1 1 210px;min-width:190px}
+.mt .cpk input{width:100%;box-sizing:border-box;min-height:44px;font-size:16px;padding-right:38px;text-transform:uppercase}
+.mt .cpk input::placeholder{text-transform:none;font-size:13px;opacity:.7}
+.mt .cpk-x{position:absolute;right:2px;top:2px;width:40px;height:40px;min-height:40px;padding:0;border:0;background:transparent;color:var(--dim);font-size:22px;line-height:1;box-shadow:none;cursor:pointer}
+.mt .cpk-x:hover{color:var(--ink)}
+.mt .cpk-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;max-height:min(300px,50vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#07120c;border:1px solid var(--g2);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.65)}
+.mt .cpk-h{position:sticky;top:0;padding:4px 10px;font-size:10px;letter-spacing:1.2px;color:var(--dim);background:#0a1a11;border-bottom:1px solid var(--line)}
+.mt .cpk-r{display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 10px;cursor:pointer;border-bottom:1px solid rgba(61,255,122,.08);color:var(--ink);-webkit-tap-highlight-color:transparent}
+.mt .cpk-r:last-child{border-bottom:0}
+.mt .cpk-r b{font-size:14px;letter-spacing:.3px}
+.mt .cpk-r .cpk-t{font-size:9px;letter-spacing:.8px;padding:1px 5px;border-radius:4px;border:1px solid var(--g2);color:var(--g)}
+.mt .cpk-r .cpk-p{margin-left:auto;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.mt .cpk-r.on,.mt .cpk-r:hover{background:rgba(61,255,122,.14)}
+.mt .cpk-e{padding:12px 10px;font-size:12px;color:var(--dim)}
+.mt .cpk-msg{margin-top:4px;font-size:11px;color:var(--red)}
+.pvmode .mt .cpk-list{background:#0d0818;border-color:rgba(192,155,255,.6)}
+.pvmode .mt .cpk-h{background:#150d26;border-bottom-color:rgba(192,155,255,.3)}
+.pvmode .mt .cpk-r{border-bottom-color:rgba(192,155,255,.12)}
+.pvmode .mt .cpk-r .cpk-t{border-color:var(--pv);color:var(--pv)}
+.pvmode .mt .cpk-r.on,.pvmode .mt .cpk-r:hover{background:rgba(192,155,255,.18)}
 .mt .mtside{display:flex;border:1px solid var(--g2);border-radius:8px;overflow:hidden}
 .mt .mtside button{border:0;border-radius:0;min-height:44px;min-width:78px;font-weight:700;background:transparent;color:var(--dim)}
 .mt .mtside button.on[data-s=buy]{background:var(--g);color:#021006}.mt .mtside button.on[data-s=sell]{background:var(--red);color:#1a0003}
@@ -657,7 +679,7 @@ th{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:9px;text-trans
         <h2>Trade</h2>
         <div class="mtmode live" id="mt-mode">LIVE - REAL MONEY</div>
         <div id="mt-box" class="mt">
-          <div class="mtrow"><select id="mt-coin" aria-label="Coin"></select><div class="mtside" id="mt-side"><button type="button" data-s="buy" class="on">BUY</button><button type="button" data-s="sell">SELL</button></div></div>
+          <div class="mtrow"><div class="cpk" id="cpk"><input type="text" id="mt-coin" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cpk-list" aria-label="Coin" placeholder="Search coin (e.g. BTC, LINK, PEPE)..." autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button" class="cpk-x" id="cpk-x" aria-label="Clear coin" hidden>&times;</button><div class="cpk-list" id="cpk-list" role="listbox" hidden></div><div class="cpk-msg" id="cpk-msg" hidden></div></div><div class="mtside" id="mt-side"><button type="button" data-s="buy" class="on">BUY</button><button type="button" data-s="sell">SELL</button></div></div>
           <div class="mtrow"><input type="number" id="mt-usd" min="1" step="1" inputmode="decimal" placeholder="$ amount" aria-label="Dollar amount"><label id="mt-all-wrap" hidden><input type="checkbox" id="mt-all"> Sell all</label><button type="button" class="primary" id="mt-quote-btn">Get quote</button></div>
           <div class="mtq" id="mt-quote" hidden></div>
           <div class="mtbig" id="mt-confirm" hidden></div>
@@ -1894,8 +1916,9 @@ function mtPaint(){
 function mtMsg(t,cls){var e=$("mt-res");e.hidden=!t;e.className="mtres"+(cls?" "+cls:"");e.textContent=t||"";}
 function mtParams(){
   var all=MT.side==="sell"&&$("mt-all").checked,usd=parseFloat($("mt-usd").value);
+  var c=cpkResolve();if(!c)return null;
   if(!all&&!(usd>0)){mtMsg("Enter a dollar amount.","bad");return null;}
-  return {side:MT.side,coin:$("mt-coin").value,usd:all?0:usd,all:all,mode:mtMode()};
+  return {side:MT.side,coin:c,usd:all?0:usd,all:all,mode:mtMode()};
 }
 async function mtAsk(kind,p){
   if(!localStorage.getItem(LV_KEY)){mtMsg("Link your account first (Account tab).","bad");return null;}
@@ -1928,9 +1951,125 @@ async function mtGo(){
   mtMsg((r.status==="timeout"?"The bot didn't answer in 20 seconds. Check your positions before trying again. ":"")+(r.text||(r.ok?"Done.":"The bot refused this trade."))+fl,r.ok?"ok":"bad");
   if(r.ok){setTimeout(liveRefresh,8000);setTimeout(liveRefresh,30000);}
 }
+/* ===== v25: searchable coin picker (all tradable Crypto.com USD pairs in PAIRS) ===== */
+var CPK={open:false,idx:-1,items:[],hold:false,px:{},vol:{},pxT:0,pxBusy:false};
+function cpkIn(c){return PAIRS.indexOf(c)>=0;}
+function cpkNorm(raw){
+  var s=String(raw||"").toUpperCase().trim();
+  var t=s.replace(/[^A-Z0-9]/g,"");
+  if(!t)return "";
+  if(PAIRS.length&&!cpkIn(t)){var u=s.replace(/[\/_\-\s]+USD$/,"").replace(/[^A-Z0-9]/g,"");if(u&&cpkIn(u))return u;
+    if(t.length>3&&t.slice(-3)==="USD"&&cpkIn(t.slice(0,-3)))return t.slice(0,-3);}
+  return t;
+}
+function cpkHeld(){
+  var out=[];try{posAll().list.forEach(function(p){if(p.manual&&out.indexOf(p.c)<0)out.push(p.c);});}catch(e){}
+  return out;
+}
+function cpkPrice(c){
+  var v=live&&live[c];if(!(v>0))v=CPK.px[c];
+  return v>0?fp(v):"";
+}
+function cpkLoadPx(){
+  if(CPK.pxBusy||Date.now()-CPK.pxT<20000)return;CPK.pxBusy=true;
+  fetch(CDC+"public/get-tickers").then(function(r){return r.json();}).then(function(d){
+    var px={},vol={};(d.result.data||[]).forEach(function(t){var m=/^(.+)_USD$/.exec(t.i||"");if(!m)return;var a=parseFloat(t.a),v=parseFloat(t.vv);if(a>0)px[m[1]]=a;if(v>0)vol[m[1]]=v;});
+    CPK.px=px;CPK.vol=vol;CPK.pxT=Date.now();CPK.pxBusy=false;if(CPK.open)cpkRender(true);
+  }).catch(function(){CPK.pxBusy=false;CPK.pxT=Date.now()-12000;});
+}
+function cpkBuild(q){
+  var held=cpkHeld(),sell=MT.side==="sell",items=[];
+  function row(c,tag){return {c:c,tag:tag||""};}
+  if(sell){
+    var h=held.filter(function(c){return !q||c.indexOf(q)>=0;});
+    var rk=function(c){return c===q?0:c.indexOf(q)===0?1:2;};h.sort(function(a,b){return (rk(a)-rk(b))||(a<b?-1:a>b?1:0);});
+    return {head:"YOUR MANUAL HOLDINGS ("+(PVM?"PRACTICE":"LIVE")+")",items:h.map(function(c){return row(c,"HELD");}),empty:held.length?"No held coin matches \u201c"+q+"\u201d.":"No manual positions to sell here yet. Buy a coin first."};
+  }
+  var vol=CPK.vol,byVol=function(a,b){return (vol[b]||0)-(vol[a]||0)||(a<b?-1:a>b?1:0);};
+  if(!q){
+    var seen={},add=function(c,tag){if(seen[c]||!cpkIn(c))return;seen[c]=1;items.push(row(c,tag));};
+    held.forEach(function(c){add(c,"HELD");});
+    COINS.forEach(function(c){add(c);});
+    PAIRS.slice().sort(byVol).slice(0,30).forEach(function(c){add(c);});
+    return {head:"POPULAR",items:items,empty:"Loading coins\u2026"};
+  }
+  var ex=[],pre=[],sub=[];
+  PAIRS.forEach(function(c){if(c===q)ex.push(c);else if(c.indexOf(q)===0)pre.push(c);else if(c.indexOf(q)>0)sub.push(c);});
+  pre.sort(byVol);sub.sort(byVol);
+  ex.concat(pre,sub).slice(0,80).forEach(function(c){items.push(row(c,held.indexOf(c)>=0?"HELD":""));});
+  return {head:"",items:items,empty:PAIRS.length?"No Crypto.com USD coin matches \u201c"+q+"\u201d.":"Coin list is still loading\u2026 you can type the symbol and tap Get quote."};
+}
+function cpkRender(keep){
+  var box=$("cpk-list"),q=cpkNorm($("mt-coin").value);
+  var typed=$("mt-coin").value.trim()&&PAIRS.length&&!cpkIn(q);
+  var b=cpkBuild(q);CPK.items=b.items.map(function(x){return x.c;});
+  if(!keep||CPK.idx>=CPK.items.length||CPK.idx<0)CPK.idx=CPK.items.length?0:-1;
+  var h="";
+  if(b.head)h+="<div class='cpk-h'>"+esc(b.head)+"</div>";
+  if(!b.items.length)h+="<div class='cpk-e'>"+esc(b.empty)+"</div>";
+  b.items.forEach(function(x,i){var p=cpkPrice(x.c);
+    h+="<div class='cpk-r"+(i===CPK.idx?" on":"")+"' role='option' id='cpk-o"+i+"' data-c='"+esc(x.c)+"' aria-selected='"+(i===CPK.idx)+"'><b>"+esc(x.c)+"</b>"+(x.tag?"<span class='cpk-t'>"+x.tag+"</span>":"")+"<span class='cpk-p'>"+esc(p)+"</span></div>";});
+  box.innerHTML=h;
+  var inp=$("mt-coin");if(CPK.idx>=0)inp.setAttribute("aria-activedescendant","cpk-o"+CPK.idx);else inp.removeAttribute("aria-activedescendant");
+  var on=box.querySelector(".cpk-r.on");if(on&&keep!==true){try{on.scrollIntoView({block:"nearest"});}catch(e){}}
+}
+function cpkOpen(){
+  if(!CPK.open){CPK.open=true;CPK.idx=-1;$("cpk-list").hidden=false;$("mt-coin").setAttribute("aria-expanded","true");cpkLoadPx();}
+  cpkRender(false);
+}
+function cpkClose(){CPK.open=false;CPK.hold=false;$("cpk-list").hidden=true;$("mt-coin").setAttribute("aria-expanded","false");}
+function cpkMsg(t){var e=$("cpk-msg");e.hidden=!t;e.textContent=t||"";}
+function cpkSync(){
+  var v=$("mt-coin").value;$("cpk-x").hidden=!v;
+  var q=cpkNorm(v);
+  if(v.trim()&&q&&PAIRS.length&&!cpkIn(q)&&!CPK.open)cpkMsg("\u201c"+q+"\u201d isn\u2019t a tradable Crypto.com USD pair.");else cpkMsg("");
+}
+function cpkSet(c){
+  var inp=$("mt-coin");inp.value=c||"";MT.q=null;cpkClose();cpkSync();cpkMsg("");
+  try{mtPaint();}catch(e){}
+}
+function cpkPick(c){cpkSet(c);var u=$("mt-usd");try{if(u&&!u.disabled)u.focus({preventScroll:true});}catch(e){}}
+function cpkResolve(){   /* typed text -> a valid coin, or show a friendly message and return null */
+  var raw=$("mt-coin").value,q=cpkNorm(raw);
+  if(!q){mtMsg("Pick a coin first: type a name like LINK or PEPE.","bad");try{$("mt-coin").focus();}catch(e){}return null;}
+  if(PAIRS.length&&!cpkIn(q)){var m="\u201c"+q+"\u201d isn\u2019t a tradable Crypto.com USD pair. Check the spelling or pick one from the list.";mtMsg(m,"bad");cpkMsg(m);return null;}
+  if(MT.side==="sell"){var held=cpkHeld();if(held.length&&held.indexOf(q)<0){mtMsg("You have no manual "+q+" position to sell in "+(PVM?"Practice":"Live")+". Held: "+held.join(", ")+".","bad");return null;}}
+  if($("mt-coin").value!==q)$("mt-coin").value=q;$("cpk-x").hidden=false;return q;
+}
+function cpkSideChanged(){cpkMsg("");if(CPK.open)cpkRender(false);cpkSync();}
+function cpkInit(){
+  var inp=$("mt-coin"),list=$("cpk-list"),x=$("cpk-x");
+  inp.addEventListener("focus",function(){cpkOpen();setTimeout(function(){try{if(document.activeElement===inp)inp.select();}catch(e){}},0);});
+  inp.addEventListener("click",function(){if(!CPK.open)cpkOpen();});
+  inp.addEventListener("input",function(){MT.q=null;mtPaint();cpkMsg("");$("cpk-x").hidden=!inp.value;CPK.idx=-1;cpkOpen();});
+  inp.addEventListener("blur",function(){setTimeout(function(){if(CPK.hold||document.activeElement===inp)return;cpkClose();var q=cpkNorm(inp.value);if(q&&inp.value!==q&&(!PAIRS.length||cpkIn(q)))inp.value=q;cpkSync();},120);});
+  inp.addEventListener("keydown",function(e){
+    var k=e.key;
+    if(k==="ArrowDown"||k==="ArrowUp"){e.preventDefault();if(!CPK.open){cpkOpen();return;}
+      if(!CPK.items.length)return;CPK.idx=(CPK.idx+(k==="ArrowDown"?1:-1)+CPK.items.length)%CPK.items.length;cpkRender(true);
+      var on=list.querySelector(".cpk-r.on");if(on)try{on.scrollIntoView({block:"nearest"});}catch(er){}}
+    else if(k==="Enter"){e.preventDefault();var q=cpkNorm(inp.value);
+      if(CPK.open&&CPK.idx>=0&&CPK.items[CPK.idx])cpkPick(CPK.items[CPK.idx]);
+      else if(q&&(!PAIRS.length||cpkIn(q)))cpkPick(q);
+      else cpkSync();}
+    else if(k==="Escape"){if(CPK.open){e.preventDefault();cpkClose();}}
+    else if(k==="Tab"){cpkClose();}
+  });
+  /* keep focus while tapping the list (mouse), and never treat a touch-scroll as a tap: choose on click */
+  list.addEventListener("mousedown",function(e){e.preventDefault();});
+  list.addEventListener("pointerdown",function(){CPK.hold=true;});
+  var rel=function(){setTimeout(function(){CPK.hold=false;if(CPK.open&&document.activeElement!==inp)cpkClose();},400);};
+  list.addEventListener("pointerup",rel);list.addEventListener("pointercancel",rel);
+  list.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest(".cpk-r");if(r){e.preventDefault();cpkPick(r.getAttribute("data-c"));}});
+  list.addEventListener("pointermove",function(e){var r=e.target.closest&&e.target.closest(".cpk-r");if(!r||e.pointerType==="touch")return;var i=+r.id.slice(5);if(i!==CPK.idx){CPK.idx=i;[].forEach.call(list.querySelectorAll(".cpk-r"),function(n,j){n.classList.toggle("on",j===i);});}});
+  x.addEventListener("mousedown",function(e){e.preventDefault();});
+  x.addEventListener("click",function(){cpkSet("");try{inp.focus();}catch(e){}});
+  document.addEventListener("pointerdown",function(e){if(CPK.open&&!e.target.closest(".cpk")){cpkClose();cpkSync();}});
+  cpkSync();
+}
 function mtInit(){
-  $("mt-coin").innerHTML=COINS.map(function(c){return "<option>"+c+"</option>";}).join("");
-  $("mt-side").onclick=function(e){var b=e.target.closest&&e.target.closest("[data-s]");if(!b)return;MT.side=b.getAttribute("data-s");MT.q=null;mtMsg("");mtPaint();};
+  cpkInit();
+  $("mt-side").onclick=function(e){var b=e.target.closest&&e.target.closest("[data-s]");if(!b)return;MT.side=b.getAttribute("data-s");MT.q=null;mtMsg("");mtPaint();cpkSideChanged();};
   $("mt-all").onchange=function(){MT.q=null;mtPaint();};
   $("mt-quote-btn").onclick=mtQuote;
   $("mt-ctl-save").onclick=function(){var c=lvNorm($("mt-ctl-code").value);if(c.length<20){$("mt-ctl-msg").textContent="The control code has 20 letters and numbers.";return;}
@@ -2115,9 +2254,7 @@ function pxToast(t){var e=$("toast");e.textContent=t;e.className="toast show";cl
 function posTrade(side){
   var p=posAll().list.filter(function(x){return x.key===POSX.sel;})[0];if(!p)return;
   POSX.open=false;showView("terminal");
-  MT.side=side;MT.q=null;var sel=$("mt-coin");
-  if(![].some.call(sel.options,function(o){return o.value===p.c;})){var op=document.createElement("option");op.textContent=p.c;sel.appendChild(op);}
-  sel.value=p.c;mtMsg("");mtPaint();
+  MT.side=side;MT.q=null;cpkSet(p.c);mtMsg("");mtPaint();
   var tr=$("trade");try{tr.scrollIntoView({block:"center"});}catch(e){}
   try{$("mt-usd").focus({preventScroll:true});}catch(e){}
   pxToast((side==="sell"?"SELL ":"BUY MORE ")+p.c+" ready in the Trade panel ("+(PVM?"practice":"LIVE")+"). Enter an amount, tap Get quote, then confirm.");
