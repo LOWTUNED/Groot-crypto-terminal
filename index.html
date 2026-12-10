@@ -1246,7 +1246,7 @@ async function chatSend(text,resend){
 }
 
 /* ---- BOT CARDS + MASTER CONTROLS (use the same authenticated Talk commands) ---- */
-var BN={trend:"Trend",scalper:"Scalper",news:"News & Mood",smart:"Smart Money",manual:"Manual"};
+var BN={trend:"Trend",scalper:"Scalper",news:"News & Mood",smart:"Smart Money",alert:"Alert",manual:"Manual"};
 var BSUB={trend:"1h + 4h swing trades",scalper:"1-5 min quick trades",news:"news, mood, outside signals",smart:"top-trader lean"};
 var BSAY={trend:"trend bot",scalper:"scalper bot",news:"news bot",smart:"smart money bot"};
 var BORD=["trend","scalper","news","smart"];
@@ -1499,10 +1499,10 @@ function paintPaperLive(){
 }
 function paintPaper(){
   var P=S&&S.paper,b=$("paper-box");if(!b)return;if(!P){b.className="dim";b.textContent="Practice run isn't reporting yet.";return;}
-  var names={T:"Trend",S:"Scalper",N:"News & Mood",M:"Smart Money"},h="<div class='pbanner'>PRACTICE - NOT REAL MONEY"+(P.on?"":" - entries closed, finishing open trades")+"</div>";
+  var names={T:"Trend",S:"Scalper",N:"News & Mood",M:"Smart Money",A:"Alert",U:"Manual"},h="<div class='pbanner'>PRACTICE - NOT REAL MONEY"+(P.on?"":" - entries closed, finishing open trades")+"</div>";
   h+="<div class='prow'><b>Total after fees <i id='pp-dot' class='pdot' title='live prices'></i></b><b id='pp-total' class='"+(P.net<0?"down":P.net>0?"up":"dim")+"'>"+signedMoney(P.net||0)+"</b></div>";
   h+="<div class='dim tiny'>"+(P.n||0)+" finished trades, "+(P.w||0)+" won, "+((P.n||0)-(P.w||0))+" lost</div>";
-  ["T","S","N","M"].forEach(function(k){var r=P.b&&P.b[k];if(!r)return;h+="<div class='prow'><span>"+names[k]+"</span><span><span class='"+(r[0]<0?"down":r[0]>0?"up":"dim")+"'>"+signedMoney(r[0])+"</span> <span class='dim tiny'>"+r[1]+" trades, "+r[2]+" won, "+r[3]+" open</span></span></div>";});
+  ["T","S","N","M","A"].forEach(function(k){var r=P.b&&P.b[k];if(!r)return;h+="<div class='prow'><span>"+names[k]+"</span><span><span class='"+(r[0]<0?"down":r[0]>0?"up":"dim")+"'>"+signedMoney(r[0])+"</span> <span class='dim tiny'>"+r[1]+" trades, "+r[2]+" won, "+r[3]+" open</span></span></div>";});
   h+="<div class='tiny' style='margin-top:6px;opacity:.85'>Open practice positions</div>";
   if(P.op&&P.op.length)P.op.forEach(function(o,i){h+="<div class='prow'><span>"+names[o[0]]+" "+esc(o[1])+" <span class='dim tiny'>$"+(o[3]*o[2]).toFixed(0)+"</span></span><span id='pp-u-"+i+"' class='"+(o[5]<0?"down":"up")+"'>"+signedMoney(o[5])+"</span></div>";});
   else if(P.pos&&P.pos.length)P.pos.forEach(function(p){h+="<div class='prow'><span>"+names[p[0]]+" "+esc(p[1])+" <span class='dim tiny'>$"+p[2]+"</span></span><span class='"+(p[3]<0?"down":"up")+"'>"+signedMoney(p[3])+"</span></div>";});else h+="<div class='dim tiny'>none</div>";
@@ -1542,7 +1542,7 @@ var CH_KEY="cv-charts-v1",chs=null;
 try{chs=JSON.parse(localStorage.getItem(CH_KEY)||"null");}catch(e){chs=null;}
 if(!chs||!chs.panes||chs.panes.length<4||!chs.ind)chs={layout:1,ind:{ema:true,rsi:false,vol:true},panes:[{c:"BTC",tf:"5m"},{c:"ETH",tf:"15m"},{c:"SOL",tf:"1h"},{c:"XRP",tf:"4h"}]};
 function chSave(){try{localStorage.setItem(CH_KEY,JSON.stringify(chs));}catch(e){}}
-var PAIRS=[],cpanes=[],BL={trend:"T",scalper:"S",news:"N",smart:"M"};
+var PAIRS=[],cpanes=[],BL={trend:"T",scalper:"S",news:"N",smart:"M",alert:"A"};
 async function loadPairs(){try{var r=await fetch(CDC+"public/get-instruments");var d=await r.json();
   PAIRS=d.result.data.filter(function(i){return i.inst_type==="CCY_PAIR"&&(i.quote_ccy==="USD"||/_USD$/.test(i.symbol))&&i.tradable!==false;}).map(function(i){return i.base_ccy||i.symbol.split("_")[0];}).sort();
   $("pairlist").innerHTML=PAIRS.map(function(b){return "<option value='"+b+"'>";}).join("");}catch(e){}}
@@ -1660,7 +1660,7 @@ function wsWatch(){if(WSX.ws&&Date.now()-WSX.last>45000){try{WSX.ws.close();}cat
 document.addEventListener("visibilitychange",function(){if(!document.hidden){if(!WSX.ws)wsConnect();wsSync();}});
 setTimeout(function(){wsConnect();setInterval(wsWatch,5000);setInterval(wsSync,3000);buildCharts();loadPairs();loadSparks();loadFng();loadGlobal();paintSide();setInterval(loadSparks,300000);setInterval(loadFng,3600000);setInterval(loadGlobal,900000);setInterval(function(){paintCal();paintHealth();lsTick();},1000);},0);
 /* ===== PRACTICE VIEW (v21): Live / Practice switch. Practice fills the main panels from S.paper (pretend money). Read-only: no buttons that trade or change settings. ===== */
-var PV_KEY="cv-view-v1",PVM=false,PVB={T:"trend",S:"scalper",N:"news",M:"smart",U:"manual"},PVTXT=null;
+var PV_KEY="cv-view-v1",PVM=false,PVB={T:"trend",S:"scalper",N:"news",M:"smart",A:"alert",U:"manual"},PVTXT=null;
 try{PVM=localStorage.getItem(PV_KEY)==="practice";}catch(e){}
 window.__pvErr=0;
 function pvStart(){var P=S&&S.paper,v=P&&+(P.start_cash!=null?P.start_cash:P.start);return v>0?v:10000;}
@@ -1940,7 +1940,7 @@ function mtInit(){
 pvInit();mtInit();
 /* ===== POSITIONS tab (v23): Webull-style list + detail with live price, chart, coin info and quick Buy/Sell ===== */
 var POSX={sel:null,tf:"1h",chart:null,series:null,lines:[],lineKey:"",data:[],ck:"",tok:0,keys:"",rows:{},XC:{},open:false,lastTs:0},TK={};
-var PX_SRC={trend:"Trend",scalper:"Scalper",news:"News & Mood",smart:"Smart Money",manual:"Manual"},PX_SEC={"15m":900,"1h":3600,"4h":14400,"1d":86400};
+var PX_SRC={trend:"Trend",scalper:"Scalper",news:"News & Mood",smart:"Smart Money",alert:"Alert",manual:"Manual"},PX_SEC={"15m":900,"1h":3600,"4h":14400,"1d":86400};
 var PX_NAMES={BTC:/bitcoin|\bbtc\b/i,ETH:/ethereum|\bether\b|\beth\b/i,SOL:/solana|\bsol\b/i,XRP:/ripple|\bxrp\b/i,DOGE:/dogecoin|\bdoge\b/i,ADA:/cardano|\bada\b/i};
 function pxN(x,d){return isFinite(x)?Number(x).toLocaleString("en-US",{maximumFractionDigits:d==null?2:d}):"—";}
 function pxQ(q){return q==null||!isFinite(q)?"—":String(+(+q).toPrecision(6));}
